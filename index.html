@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maintenance Prioritas Lab – Fuzzy Logic</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Sistem Penentuan Kelayakan &amp; Prioritas Perbaikan</h1>
+    <p>Komputer / Laptop Lab · Metode Fuzzy Logic</p>
+  </header>
+
+  <main class="container">
+    <!-- FORM INPUT -->
+    <section class="card">
+      <h2>Input Data Perangkat</h2>
+      <form id="form-perangkat" novalidate>
+        <div class="field">
+          <label for="nama">Kode / Nama Perangkat</label>
+          <input type="text" id="nama" placeholder="contoh: PC-LAB1-05" required>
+        </div>
+
+        <div class="field">
+          <label for="umur">Usia Perangkat: <b><span id="umur-val">3</span> tahun</b></label>
+          <input type="range" id="umur" min="0" max="10" step="1" value="3">
+        </div>
+
+        <div class="field">
+          <label for="kerusakan">Frekuensi Kerusakan: <b><span id="kerusakan-val">2</span> kali/bulan</b></label>
+          <input type="range" id="kerusakan" min="0" max="10" step="1" value="2">
+        </div>
+
+        <div class="field">
+          <label for="kondisi">Kondisi Fisik &amp; Hardware: <b><span id="kondisi-val">70</span>/100</b></label>
+          <input type="range" id="kondisi" min="0" max="100" step="1" value="70">
+        </div>
+
+        <div class="field">
+          <label for="penggunaan">Intensitas Penggunaan: <b><span id="penggunaan-val">6</span> jam/hari</b></label>
+          <input type="range" id="penggunaan" min="0" max="12" step="1" value="6">
+        </div>
+
+        <p id="error" class="error" hidden></p>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Hitung</button>
+          <button type="reset" class="btn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- HASIL -->
+    <section class="card" id="card-hasil">
+      <h2>Hasil Analisis</h2>
+      <div id="hasil-kosong" class="placeholder">
+        Isi data perangkat lalu klik <b>Hitung</b> untuk melihat hasil.
+      </div>
+      <div id="hasil" hidden>
+        <p class="nama-hasil" id="hasil-nama"></p>
+        <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
+        <div class="skor-row">
+          <div><small>Skor Kelayakan</small><strong id="hasil-skor">0</strong></div>
+          <div><small>Status</small><strong id="hasil-status">-</strong></div>
+          <div><small>Prioritas Perbaikan</small><span class="badge" id="hasil-prioritas">-</span></div>
+        </div>
+        <p class="note">* Perhitungan masih sementara (dummy). Akan diganti dengan metode fuzzy.</p>
+      </div>
+    </section>
+
+    <!-- TABEL -->
+    <section class="card full">
+      <div class="table-head">
+        <h2>Daftar Prioritas Perbaikan</h2>
+        <button class="btn small" id="btn-hapus-semua" type="button">Hapus Semua</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Perangkat</th><th>Usia</th><th>Kerusakan</th>
+              <th>Kondisi</th><th>Pemakaian</th><th>Skor</th><th>Prioritas</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="tabel-body"></tbody>
+        </table>
+      </div>
+      <p id="tabel-kosong" class="placeholder">Belum ada data.</p>
+    </section>
+  </main>
+
+  <footer>UAS Project · Kelompok ... · 2026</footer>
+  <script src="script.js"></script>
+</body>
+</html>
