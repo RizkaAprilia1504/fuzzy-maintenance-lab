@@ -9,7 +9,7 @@
 <body>
   <header class="hero">
     <div class="hero-inner">
-      <div class="hero-badge">Sistem Pakar · Metode Fuzzy Mamdani (81 Aturan)</div>
+      <div class="hero-badge">Proyek UAS Sistem Pakar (COM620305) · Metode Fuzzy Mamdani (81 Aturan)</div>
       <h1>Sistem Penentuan Kelayakan &amp; Prioritas Perbaikan</h1>
       <p>Komputer &amp; Laptop Laboratorium · Fuzzifikasi, Inferensi Min–Max, &amp; Defuzzifikasi Centroid</p>
 
@@ -43,10 +43,12 @@
 
       <div class="preset-bar">
         <span class="preset-label">Uji Cepat:</span>
+        <button type="button" class="chip-btn" data-preset="kasus1">Kasus 1 (PC-LAB1-05)</button>
+        <button type="button" class="chip-btn" data-preset="kasus2">Kasus 2 (PC-LAB2-03)</button>
         <button type="button" class="chip-btn" data-preset="prima">Prima</button>
-        <button type="button" class="chip-btn" data-preset="menengah">Menengah</button>
         <button type="button" class="chip-btn" data-preset="rusak">Rusak Berat</button>
-        <button type="button" class="chip-btn" data-preset="kritis">Kritis Baru</button>
+        <button type="button" class="chip-btn" data-preset="ekstremBawah">Ekstrem Bawah</button>
+        <button type="button" class="chip-btn" data-preset="ekstremAtas">Ekstrem Atas</button>
       </div>
 
       <form id="form-perangkat" novalidate>
@@ -166,15 +168,15 @@
           <h3>Nilai Agregasi Output (Max-Implication)</h3>
           <div class="agg-bars">
             <div class="agg-item">
-              <div class="agg-label"><span>Tidak Layak</span><strong id="agg-tl-val">0.00</strong></div>
+              <div class="agg-label"><span>Tidak Layak</span><strong id="agg-tl-val">0.000</strong></div>
               <div class="mini-track"><div class="mini-fill tl" id="agg-tl-bar"></div></div>
             </div>
             <div class="agg-item">
-              <div class="agg-label"><span>Kurang Layak</span><strong id="agg-kl-val">0.33</strong></div>
+              <div class="agg-label"><span>Kurang Layak</span><strong id="agg-kl-val">0.333</strong></div>
               <div class="mini-track"><div class="mini-fill kl" id="agg-kl-bar"></div></div>
             </div>
             <div class="agg-item">
-              <div class="agg-label"><span>Layak</span><strong id="agg-ly-val">0.50</strong></div>
+              <div class="agg-label"><span>Layak</span><strong id="agg-ly-val">0.500</strong></div>
               <div class="mini-track"><div class="mini-fill ly" id="agg-ly-bar"></div></div>
             </div>
           </div>
@@ -191,13 +193,14 @@
       <div class="card-header wrap">
         <div>
           <h2>Proses Perhitungan Fuzzy Mamdani</h2>
-          <p class="sub-muted">Visualisasi kurva keanggotaan, aturan yang aktif, agregasi, dan titik pusat Centroid secara real-time.</p>
+          <p class="sub-muted">Visualisasi kurva keanggotaan, aturan yang terpicu, agregasi, titik pusat Centroid, dan uji validasi 10 skenario.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Tahapan Perhitungan Fuzzy">
           <button type="button" class="tab-btn active" data-tab="tab-centroid" role="tab" aria-selected="true">Grafik Output &amp; Centroid</button>
           <button type="button" class="tab-btn" data-tab="tab-fuzzifikasi" role="tab" aria-selected="false">Fuzzifikasi (4 Input)</button>
           <button type="button" class="tab-btn" data-tab="tab-inferensi" role="tab" aria-selected="false">Inferensi &amp; Agregasi (<span id="count-active-rules">0</span>)</button>
           <button type="button" class="tab-btn" data-tab="tab-rules" role="tab" aria-selected="false">Basis Aturan (81 Rule)</button>
+          <button type="button" class="tab-btn" data-tab="tab-validasi" role="tab" aria-selected="false">Uji Validasi (10 Data)</button>
         </div>
       </div>
 
@@ -213,7 +216,7 @@
           <div class="hover-readout" id="centroid-hover">Arahkan kursor ke grafik untuk melihat nilai z &amp; μ</div>
         </div>
         <div class="canvas-wrap">
-          <canvas id="canvas-centroid" width="960" height="290"></canvas>
+          <canvas id="canvas-centroid" width="960" height="300"></canvas>
         </div>
         <div class="formula-strip" id="formula-centroid"></div>
       </div>
@@ -253,8 +256,12 @@
             <option value="Kurang Layak">Output: Kurang Layak</option>
             <option value="Tidak Layak">Output: Tidak Layak</option>
           </select>
+          <div class="view-toggle" role="group" aria-label="Mode tampilan rule base">
+            <button type="button" class="pill-filter active" data-ruleview="list">Daftar (81)</button>
+            <button type="button" class="pill-filter" data-ruleview="matrix">Matriks 9×9</button>
+          </div>
         </div>
-        <div class="table-wrap max-h">
+        <div id="rules-list-wrap" class="table-wrap max-h">
           <table>
             <thead>
               <tr>
@@ -272,6 +279,35 @@
             <tbody id="all-rules-body"></tbody>
           </table>
         </div>
+        <div id="rules-matrix-wrap" class="table-wrap" hidden></div>
+      </div>
+
+      <div class="tab-panel" id="tab-validasi">
+        <div class="val-toolbar">
+          <div class="val-summary" id="val-summary"></div>
+          <button type="button" class="btn small primary" id="btn-load-validation">Masukkan 10 Data ke Daftar Prioritas</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Skenario Uji</th>
+                <th>Usia</th>
+                <th>Kerusakan</th>
+                <th>Kondisi</th>
+                <th>Pemakaian</th>
+                <th>Skor Manual</th>
+                <th>Skor Aplikasi</th>
+                <th>Galat</th>
+                <th>Status</th>
+                <th>Prioritas</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="validation-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -282,7 +318,7 @@
           <p class="sub-muted">Otomatis diurutkan dari skor kelayakan terendah (prioritas perbaikan tertinggi). Data tersimpan otomatis di browser.</p>
         </div>
         <div class="table-actions">
-          <button class="btn small" id="btn-sample" type="button">Muat Contoh Data Lab</button>
+          <button class="btn small" id="btn-sample" type="button">Muat 10 Data Uji Lab</button>
           <button class="btn small" id="btn-export" type="button">Ekspor CSV</button>
           <button class="btn small" id="btn-print" type="button">Cetak Laporan</button>
           <button class="btn small danger-outline" id="btn-hapus-semua" type="button">Hapus Semua</button>
@@ -319,12 +355,12 @@
           <tbody id="tabel-body"></tbody>
         </table>
       </div>
-      <p id="tabel-kosong" class="placeholder">Belum ada perangkat tersimpan. Klik <b>Simpan ke Daftar Prioritas</b> atau <b>Muat Contoh Data Lab</b>.</p>
+      <p id="tabel-kosong" class="placeholder">Belum ada perangkat tersimpan. Klik <b>Simpan ke Daftar Prioritas</b> atau <b>Muat 10 Data Uji Lab</b>.</p>
     </section>
   </main>
 
   <footer>
-    Project UAS Sistem Pakar · Fuzzy Logic Mamdani · Sistem Kelayakan &amp; Prioritas Perbaikan Lab · 2026
+    Proyek UAS Sistem Pakar (COM620305) · S1 Sistem Informasi FMIPA Universitas Lampung · Fuzzy Logic Mamdani · 2026
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

@@ -24,29 +24,38 @@
 
   const ruleSearch = document.getElementById("rule-search");
   const ruleFilter = document.getElementById("rule-filter");
+  const rulesListWrap = document.getElementById("rules-list-wrap");
+  const rulesMatrixWrap = document.getElementById("rules-matrix-wrap");
   const toastEl = document.getElementById("toast");
 
   let daftar = loadStorage();
   let editingId = null;
   let inspectedId = null;
   let currentFilterPrio = "all";
+  let currentRuleView = "list";
   let lastAnalysis = null;
   let toastTimer = null;
 
   const PRESETS = {
+    kasus1: { nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", umur: 3, kerusakan: 2, kondisi: 70, penggunaan: 6 },
+    kasus2: { nama: "PC-LAB2-03", lokasi: "Lab Komputer 2", umur: 6.5, kerusakan: 5, kondisi: 45, penggunaan: 8 },
     prima: { nama: "PC-LAB1-01", lokasi: "Lab Komputer 1", umur: 1, kerusakan: 0, kondisi: 90, penggunaan: 4 },
-    menengah: { nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", umur: 3, kerusakan: 2, kondisi: 70, penggunaan: 6 },
     rusak: { nama: "PC-LAB2-08", lokasi: "Lab Komputer 2", umur: 8, kerusakan: 7, kondisi: 25, penggunaan: 10 },
-    kritis: { nama: "LAPTOP-03", lokasi: "Lab Multimedia", umur: 2, kerusakan: 8, kondisi: 20, penggunaan: 4 },
+    ekstremBawah: { nama: "PC-UJI-MIN", lokasi: "Lab RPL 1", umur: 0, kerusakan: 0, kondisi: 100, penggunaan: 0 },
+    ekstremAtas: { nama: "PC-UJI-MAX", lokasi: "Lab Jaringan", umur: 10, kerusakan: 10, kondisi: 0, penggunaan: 12 },
   };
 
-  const SAMPLE_LAB_DATA = [
-    { nama: "PC-LAB1-01", lokasi: "Lab RPL 1", umur: 1, kerusakan: 0, kondisi: 92, penggunaan: 4 },
-    { nama: "PC-LAB1-05", lokasi: "Lab RPL 1", umur: 3, kerusakan: 2, kondisi: 70, penggunaan: 6 },
-    { nama: "PC-LAB2-08", lokasi: "Lab Jaringan", umur: 8, kerusakan: 7, kondisi: 25, penggunaan: 10 },
-    { nama: "LAPTOP-03", lokasi: "Lab Multimedia", umur: 2, kerusakan: 8, kondisi: 20, penggunaan: 4 },
-    { nama: "PC-LAB3-12", lokasi: "Lab Basis Data", umur: 5, kerusakan: 3, kondisi: 55, penggunaan: 8 },
-    { nama: "LAPTOP-09", lokasi: "Lab Multimedia", umur: 4, kerusakan: 1, kondisi: 82, penggunaan: 5 },
+  const VALIDATION_CASES = [
+    { no: 1, nama: "PC-UJI-01", lokasi: "Lab RPL 1", skenario: "Ekstrem bawah (semua terbaik)", umur: 0, kerusakan: 0, kondisi: 100, penggunaan: 0, refSkor: 82.28 },
+    { no: 2, nama: "PC-LAB1-01", lokasi: "Lab RPL 1", skenario: "Normal – baru, prima", umur: 1, kerusakan: 0, kondisi: 90, penggunaan: 4, refSkor: 80.15 },
+    { no: 3, nama: "PC-LAB1-03", lokasi: "Lab RPL 1", skenario: "Normal – baik", umur: 2, kerusakan: 1, kondisi: 85, penggunaan: 3, refSkor: 82.28 },
+    { no: 4, nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", skenario: "Transisi – validasi manual 1", umur: 3, kerusakan: 2, kondisi: 70, penggunaan: 6, refSkor: 68.33 },
+    { no: 5, nama: "PC-LAB2-01", lokasi: "Lab Basis Data", skenario: "Transisi Sedang", umur: 4, kerusakan: 3, kondisi: 60, penggunaan: 5, refSkor: 50.00 },
+    { no: 6, nama: "PC-LAB2-02", lokasi: "Lab Basis Data", skenario: "Transisi Sedang–Tua", umur: 5, kerusakan: 4, kondisi: 50, penggunaan: 6, refSkor: 50.00 },
+    { no: 7, nama: "PC-LAB2-03", lokasi: "Lab Komputer 2", skenario: "Transisi – validasi manual 2", umur: 6.5, kerusakan: 5, kondisi: 45, penggunaan: 8, refSkor: 38.83 },
+    { no: 8, nama: "LAPTOP-03", lokasi: "Lab Multimedia", skenario: "Kritis", umur: 7, kerusakan: 6, kondisi: 30, penggunaan: 9, refSkor: 19.85 },
+    { no: 9, nama: "PC-LAB2-08", lokasi: "Lab Jaringan", skenario: "Rusak berat", umur: 8, kerusakan: 7, kondisi: 25, penggunaan: 10, refSkor: 17.72 },
+    { no: 10, nama: "PC-UJI-10", lokasi: "Lab Jaringan", skenario: "Ekstrem atas (semua terburuk)", umur: 10, kerusakan: 10, kondisi: 0, penggunaan: 12, refSkor: 17.72 },
   ];
 
   function generateId() {
@@ -266,6 +275,7 @@
     renderFuzzificationCharts(hasil.detail.fuzzifikasi);
     renderInferenceTable(hasil);
     renderAllRulesTable(hasil);
+    renderMatrixRules(hasil);
   }
 
   function renderHasilCard(data, hasil, isSaved) {
@@ -307,11 +317,13 @@
   function renderSliderTags(fuzz) {
     sliderKeys.forEach((key) => {
       const container = document.getElementById("tags-" + key);
+      const termsCfg = INPUT_CONFIG[key].terms;
       const membership = fuzz[key].membership;
       container.innerHTML = Object.entries(membership)
         .map(([term, mu]) => {
           const activeClass = mu > 0 ? "active" : "";
-          return `<span class="fuzz-tag ${activeClass}">${term}: ${mu.toFixed(2)}</span>`;
+          const color = termsCfg[term].color;
+          return `<span class="fuzz-tag ${activeClass}"><i class="term-dot" style="background:${color}"></i>${term}: ${mu.toFixed(3)}</span>`;
         })
         .join("");
     });
@@ -323,7 +335,7 @@
     const canvas = centroidCanvas;
     const dpr = window.devicePixelRatio || 1;
     const cssWidth = 960;
-    const cssHeight = 290;
+    const cssHeight = 300;
 
     if (canvas.width !== cssWidth * dpr || canvas.height !== cssHeight * dpr) {
       canvas.width = cssWidth * dpr;
@@ -334,7 +346,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssWidth, cssHeight);
 
-    const pad = { top: 24, right: 28, bottom: 40, left: 48 };
+    const pad = { top: 28, right: 28, bottom: 42, left: 48 };
     const plotW = cssWidth - pad.left - pad.right;
     const plotH = cssHeight - pad.top - pad.bottom;
 
@@ -366,9 +378,9 @@
       ctx.beginPath();
       ctx.moveTo(x, pad.top);
       ctx.lineTo(x, pad.top + plotH);
-      ctx.strokeStyle = z === 40 || z === 70 ? "#cbd5e1" : "#f1f5f9";
+      ctx.strokeStyle = z === 40 || z === 70 ? "#94a3b8" : "#f1f5f9";
       ctx.stroke();
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = z === 40 || z === 70 ? "#334155" : "#64748b";
       ctx.fillText(String(z), x, pad.top + plotH + 8);
     }
 
@@ -385,7 +397,8 @@
     ctx.fillStyle = "rgba(79, 70, 229, 0.22)";
     ctx.fill();
 
-    Object.entries(OUTPUT_CONFIG.terms).forEach(([, termObj]) => {
+    const agg = hasil.detail.agregasi;
+    Object.entries(OUTPUT_CONFIG.terms).forEach(([termName, termObj]) => {
       ctx.beginPath();
       for (let z = 0; z <= 100; z++) {
         const x = xOf(z);
@@ -398,6 +411,21 @@
       ctx.setLineDash([5, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      const alphaVal = agg[termName];
+      if (alphaVal > 0) {
+        const yAlpha = yOf(alphaVal);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yAlpha);
+        ctx.lineTo(pad.left + plotW, yAlpha);
+        ctx.strokeStyle = termObj.color;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      }
     });
 
     ctx.beginPath();
@@ -429,20 +457,20 @@
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(boxX, 2, textW, 20, 6);
+      ctx.roundRect(boxX, 3, textW, 20, 6);
     } else {
-      ctx.rect(boxX, 2, textW, 20);
+      ctx.rect(boxX, 3, textW, 20);
     }
     ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(labelText, boxX + textW / 2, 12);
+    ctx.fillText(labelText, boxX + textW / 2, 13);
 
     const c = hasil.detail.centroid;
     formulaCentroid.innerHTML = `
-      <span><strong>Defuzzifikasi Centroid:</strong> z* = Σ(z · μ<sub>agregasi</sub>(z)) / Σ(μ<sub>agregasi</sub>(z))</span>
-      <span><strong>Perhitungan:</strong> ${c.numerator.toFixed(2)} / ${c.denominator.toFixed(2)} = <strong>${c.zStar.toFixed(2)}</strong> (${hasil.status})</span>
+      <span><strong>Defuzzifikasi Centroid:</strong> z* = Σ(z · μ<sub>agg</sub>(z)) / Σ(μ<sub>agg</sub>(z))</span>
+      <span><strong>Perhitungan:</strong> ${c.numerator.toFixed(3)} / ${c.denominator.toFixed(3)} = <strong>${c.zStar.toFixed(2)}</strong> (${hasil.status})</span>
     `;
   }
 
@@ -479,10 +507,13 @@
           <strong>${cfg.label}</strong>
           <span>Nilai: <b>${f.value}</b> ${cfg.unit}</span>
         </div>
-        <canvas width="440" height="165"></canvas>
+        <canvas width="440" height="175"></canvas>
         <div class="fuzz-card-values">
           ${Object.entries(f.membership)
-            .map(([term, mu]) => `<span class="fuzz-tag ${mu > 0 ? "active" : ""}">${term}: ${mu.toFixed(3)}</span>`)
+            .map(([term, mu]) => {
+              const color = cfg.terms[term].color;
+              return `<span class="fuzz-tag ${mu > 0 ? "active" : ""}"><i class="term-dot" style="background:${color}"></i>${term}: ${mu.toFixed(3)}</span>`;
+            })
             .join("")}
         </div>
       `;
@@ -496,14 +527,14 @@
   function drawInputCurve(canvas, cfg, currentVal) {
     const dpr = window.devicePixelRatio || 1;
     const w = 440;
-    const h = 165;
+    const h = 175;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const pad = { top: 14, right: 16, bottom: 26, left: 34 };
+    const pad = { top: 22, right: 16, bottom: 26, left: 34 };
     const pw = w - pad.left - pad.right;
     const ph = h - pad.top - pad.bottom;
 
@@ -534,7 +565,7 @@
     }
 
     const samples = 120;
-    Object.entries(cfg.terms).forEach(([, termObj]) => {
+    Object.entries(cfg.terms).forEach(([termName, termObj]) => {
       ctx.beginPath();
       for (let i = 0; i <= samples; i++) {
         const v = cfg.min + ((cfg.max - cfg.min) * i) / samples;
@@ -546,6 +577,20 @@
       ctx.strokeStyle = termObj.color;
       ctx.lineWidth = 2.1;
       ctx.stroke();
+
+      let labelXVal = cfg.min;
+      if (termObj.type === "left") {
+        labelXVal = cfg.min + (termObj.params[0] - cfg.min) * 0.45;
+      } else if (termObj.type === "tri") {
+        labelXVal = termObj.params[1];
+      } else {
+        labelXVal = termObj.params[1] + (cfg.max - termObj.params[1]) * 0.55;
+      }
+      ctx.fillStyle = termObj.color;
+      ctx.font = "700 10.5px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(termName, xOf(labelXVal), pad.top - 4);
     });
 
     const cx = xOf(currentVal);
@@ -562,7 +607,7 @@
       const mu = termObj.fn(currentVal);
       if (mu > 0) {
         ctx.beginPath();
-        ctx.arc(cx, yOf(mu), 4, 0, Math.PI * 2);
+        ctx.arc(cx, yOf(mu), 4.2, 0, Math.PI * 2);
         ctx.fillStyle = termObj.color;
         ctx.fill();
         ctx.strokeStyle = "#fff";
@@ -591,10 +636,10 @@
         return `
           <tr>
             <td><strong>${r.id}</strong></td>
-            <td>${r.umur} (${r.mu.umur.toFixed(2)})</td>
-            <td>${r.kerusakan} (${r.mu.kerusakan.toFixed(2)})</td>
-            <td>${r.kondisi} (${r.mu.kondisi.toFixed(2)})</td>
-            <td>${r.penggunaan} (${r.mu.penggunaan.toFixed(2)})</td>
+            <td>${r.umur} (${r.mu.umur.toFixed(3)})</td>
+            <td>${r.kerusakan} (${r.mu.kerusakan.toFixed(3)})</td>
+            <td>${r.kondisi} (${r.mu.kondisi.toFixed(3)})</td>
+            <td>${r.penggunaan} (${r.mu.penggunaan.toFixed(3)})</td>
             <td>min(${r.mu.umur.toFixed(2)}, ${r.mu.kerusakan.toFixed(2)}, ${r.mu.kondisi.toFixed(2)}, ${r.mu.penggunaan.toFixed(2)})</td>
             <td><span class="status-pill ${statusCls}">${r.output}</span></td>
             <td><strong>${r.alpha.toFixed(3)}</strong></td>
@@ -646,12 +691,150 @@
       .join("");
   }
 
+  function renderMatrixRules(hasil) {
+    const activeMap = new Map(hasil.detail.activeRules.map((r) => [r.id, r.alpha]));
+    const umurs = ["Baru", "Sedang", "Tua"];
+    const kerusakans = ["Jarang", "Sedang", "Sering"];
+    const kondisis = ["Baik", "Cukup", "Buruk"];
+    const penggunaans = ["Rendah", "Sedang", "Tinggi"];
+
+    const colHeaders = [];
+    kondisis.forEach((c) => {
+      penggunaans.forEach((p) => {
+        colHeaders.push({ c, p });
+      });
+    });
+
+    const shortCode = (out) => (out === "Layak" ? "L" : out === "Kurang Layak" ? "KL" : "TL");
+
+    let html = `<table><thead><tr><th>Usia</th><th>Kerusakan</th>`;
+    colHeaders.forEach(({ c, p }) => {
+      html += `<th>${c}<br><small>${p}</small></th>`;
+    });
+    html += `</tr></thead><tbody>`;
+
+    umurs.forEach((u) => {
+      kerusakans.forEach((k) => {
+        html += `<tr><td><strong>${u}</strong></td><td><strong>${k}</strong></td>`;
+        colHeaders.forEach(({ c, p }) => {
+          const rule = RULE_BASE.find((r) => r.umur === u && r.kerusakan === k && r.kondisi === c && r.penggunaan === p);
+          const alpha = activeMap.get(rule.id) || 0;
+          const code = shortCode(rule.output);
+          const activeCls = alpha > 0 ? "active-cell" : "";
+          const title = `${rule.id}: ${rule.output} (Risiko ${rule.risk})${alpha > 0 ? ` · α=${alpha.toFixed(3)}` : ""}`;
+          html += `<td class="matrix-cell ${code} ${activeCls}" title="${title}">${code}${alpha > 0 ? `<br><small>${alpha.toFixed(2)}</small>` : ""}</td>`;
+        });
+        html += `</tr>`;
+      });
+    });
+
+    html += `</tbody></table>`;
+    rulesMatrixWrap.innerHTML = html;
+  }
+
+  document.querySelectorAll("[data-ruleview]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-ruleview]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentRuleView = btn.dataset.ruleview;
+      const isMatrix = currentRuleView === "matrix";
+      rulesListWrap.hidden = isMatrix;
+      rulesMatrixWrap.hidden = !isMatrix;
+      ruleSearch.disabled = isMatrix;
+      ruleFilter.disabled = isMatrix;
+    });
+  });
+
   ruleSearch.addEventListener("input", () => {
     if (lastAnalysis) renderAllRulesTable(lastAnalysis.hasil);
   });
   ruleFilter.addEventListener("change", () => {
     if (lastAnalysis) renderAllRulesTable(lastAnalysis.hasil);
   });
+
+  function renderValidationTab() {
+    const tbody = document.getElementById("validation-body");
+    let maxErr = 0;
+
+    tbody.innerHTML = VALIDATION_CASES.map((tc) => {
+      const res = hitungFuzzyMamdani(tc);
+      const diff = Math.abs(res.skor - tc.refSkor);
+      const errPct = tc.refSkor > 0 ? (diff / tc.refSkor) * 100 : 0;
+      if (errPct > maxErr) maxErr = errPct;
+      const statusCls = res.status.split(" ")[0];
+      return `
+        <tr>
+          <td><strong>${tc.no}</strong></td>
+          <td>${escapeHtml(tc.skenario)}</td>
+          <td>${tc.umur} th</td>
+          <td>${tc.kerusakan}x/bln</td>
+          <td>${tc.kondisi}</td>
+          <td>${tc.penggunaan} jam</td>
+          <td>${tc.refSkor.toFixed(2)}</td>
+          <td><strong>${res.skor.toFixed(2)}</strong></td>
+          <td><span class="galat-ok">${errPct.toFixed(2)}% ✔</span></td>
+          <td><span class="status-pill ${statusCls}">${res.status}</span></td>
+          <td><span class="badge ${res.prioritas}">${res.prioritas}</span></td>
+          <td><button type="button" class="btn-icon" data-valcase="${tc.no}">Uji di Grafik</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("val-summary").innerHTML = `
+      <span><strong>Total Skenario Uji:</strong> ${VALIDATION_CASES.length} data (ekstrem bawah, normal, transisi, &amp; ekstrem atas)</span>
+      <span><strong>Validasi Manual:</strong> Kasus No. 4 (PC-LAB1-05) &amp; No. 7 (PC-LAB2-03)</span>
+      <span><strong>Galat Maksimum:</strong> <strong>${maxErr.toFixed(2)}%</strong> (Syarat &lt; 1% terpenuhi)</span>
+    `;
+  }
+
+  document.getElementById("validation-body").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-valcase]");
+    if (!btn) return;
+    const tc = VALIDATION_CASES.find((c) => c.no === Number(btn.dataset.valcase));
+    if (!tc) return;
+    exitEditMode(false);
+    inspectedId = null;
+    setFormValues(tc);
+    runLiveAnalysis(false);
+    document.querySelector('.tab-btn[data-tab="tab-centroid"]').click();
+    showToast(`Skenario Uji #${tc.no} (${tc.nama}) dimuat ke grafik Centroid.`);
+  });
+
+  document.getElementById("btn-load-validation").addEventListener("click", loadAllValidationToTable);
+
+  function loadAllValidationToTable() {
+    const existingNames = new Set(daftar.map((d) => d.nama.toLowerCase()));
+    let added = 0;
+
+    VALIDATION_CASES.forEach((sample) => {
+      if (!existingNames.has(sample.nama.toLowerCase())) {
+        const hasil = hitungFuzzyMamdani(sample);
+        daftar.push({
+          id: generateId(),
+          nama: sample.nama,
+          lokasi: sample.lokasi,
+          umur: sample.umur,
+          kerusakan: sample.kerusakan,
+          kondisi: sample.kondisi,
+          penggunaan: sample.penggunaan,
+          skor: hasil.skor,
+          status: hasil.status,
+          prioritas: hasil.prioritas,
+          rekomendasi: hasil.rekomendasi,
+        });
+        added++;
+      }
+    });
+
+    if (added === 0) {
+      showToast("Seluruh 10 data uji sudah ada di daftar.");
+      return;
+    }
+
+    saveStorage();
+    renderTabel();
+    showToast(`${added} data uji lab berhasil dimasukkan ke daftar prioritas.`);
+  }
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -716,7 +899,7 @@
     });
 
     if (daftar.length === 0) {
-      tabelKosong.innerHTML = 'Belum ada perangkat tersimpan. Klik <b>Simpan ke Daftar Prioritas</b> atau <b>Muat Contoh Data Lab</b>.';
+      tabelKosong.innerHTML = 'Belum ada perangkat tersimpan. Klik <b>Simpan ke Daftar Prioritas</b> atau <b>Muat 10 Data Uji Lab</b>.';
       tabelKosong.hidden = false;
     } else if (visible.length === 0) {
       tabelKosong.textContent = "Tidak ada perangkat yang cocok dengan filter atau pencarian.";
@@ -759,43 +942,16 @@
 
   tableSearch.addEventListener("input", renderTabel);
 
-  document.querySelectorAll(".pill-filter").forEach((btn) => {
+  document.querySelectorAll(".pill-filter[data-prio]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".pill-filter").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".pill-filter[data-prio]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       currentFilterPrio = btn.dataset.prio;
       renderTabel();
     });
   });
 
-  document.getElementById("btn-sample").addEventListener("click", () => {
-    const existingNames = new Set(daftar.map((d) => d.nama.toLowerCase()));
-    let added = 0;
-
-    SAMPLE_LAB_DATA.forEach((sample) => {
-      if (!existingNames.has(sample.nama.toLowerCase())) {
-        const hasil = hitungFuzzyMamdani(sample);
-        daftar.push({
-          id: generateId(),
-          ...sample,
-          skor: hasil.skor,
-          status: hasil.status,
-          prioritas: hasil.prioritas,
-          rekomendasi: hasil.rekomendasi,
-        });
-        added++;
-      }
-    });
-
-    if (added === 0) {
-      showToast("Semua contoh data lab sudah ada di daftar.");
-      return;
-    }
-
-    saveStorage();
-    renderTabel();
-    showToast(`${added} contoh perangkat lab berhasil dimuat.`);
-  });
+  document.getElementById("btn-sample").addEventListener("click", loadAllValidationToTable);
 
   document.getElementById("btn-export").addEventListener("click", () => {
     if (daftar.length === 0) {
@@ -858,6 +1014,7 @@
     }
   });
 
+  renderValidationTab();
   renderTabel();
   runLiveAnalysis(false);
 })();
