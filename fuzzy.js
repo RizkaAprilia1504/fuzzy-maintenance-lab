@@ -27,9 +27,24 @@
       max: 10,
       step: 0.5,
       terms: {
-        Baru: { type: "left", params: [2, 4], color: "#16a34a", fn: (x) => bahuKiri(x, 2, 4) },
-        Sedang: { type: "tri", params: [2, 5, 8], color: "#d97706", fn: (x) => segitiga(x, 2, 5, 8) },
-        Tua: { type: "right", params: [6, 8], color: "#dc2626", fn: (x) => bahuKanan(x, 6, 8) },
+        Baru: {
+          type: "left",
+          params: [2, 5],
+          color: "#16a34a",
+          fn: (x) => bahuKiri(x, 2, 5),
+        },
+        Sedang: {
+          type: "tri",
+          params: [2, 5, 8],
+          color: "#d97706",
+          fn: (x) => segitiga(x, 2, 5, 8),
+        },
+        Tua: {
+          type: "right",
+          params: [5, 8],
+          color: "#dc2626",
+          fn: (x) => bahuKanan(x, 5, 8),
+        },
       },
     },
     kerusakan: {
@@ -39,106 +54,39 @@
       max: 10,
       step: 0.5,
       terms: {
-        Jarang: { type: "left", params: [1, 3], color: "#16a34a", fn: (x) => bahuKiri(x, 1, 3) },
-        Sedang: { type: "tri", params: [1, 4, 7], color: "#d97706", fn: (x) => segitiga(x, 1, 4, 7) },
-        Sering: { type: "right", params: [5, 7], color: "#dc2626", fn: (x) => bahuKanan(x, 5, 7) },
-      },
-    },
-    kondisi: {
-      label: "Kondisi Fisik & Hardware",
-      unit: "poin",
-      min: 0,
-      max: 100,
-      step: 1,
-      terms: {
-        Buruk: { type: "left", params: [30, 50], color: "#dc2626", fn: (x) => bahuKiri(x, 30, 50) },
-        Cukup: { type: "tri", params: [35, 60, 85], color: "#d97706", fn: (x) => segitiga(x, 35, 60, 85) },
-        Baik: { type: "right", params: [65, 85], color: "#16a34a", fn: (x) => bahuKanan(x, 65, 85) },
-      },
-    },
-    penggunaan: {
-      label: "Intensitas Penggunaan",
-      unit: "jam/hari",
-      min: 0,
-      max: 12,
-      step: 0.5,
-      terms: {
-        Rendah: { type: "left", params: [3, 5], color: "#16a34a", fn: (x) => bahuKiri(x, 3, 5) },
-        Sedang: { type: "tri", params: [3, 6, 9], color: "#d97706", fn: (x) => segitiga(x, 3, 6, 9) },
-        Tinggi: { type: "right", params: [7, 9], color: "#dc2626", fn: (x) => bahuKanan(x, 7, 9) },
+        Jarang: {
+          type: "left",
+          params: [2, 5],
+          color: "#16a34a",
+          fn: (x) => bahuKiri(x, 2, 5),
+        },
+        Sedang: {
+          type: "tri",
+          params: [2, 5, 8],
+          color: "#d97706",
+          fn: (x) => segitiga(x, 2, 5, 8),
+        },
+        Sering: {
+          type: "right",
+          params: [5, 8],
+          color: "#dc2626",
+          fn: (x) => bahuKanan(x, 5, 8),
+        },
       },
     },
   };
 
-  const OUTPUT_CONFIG = {
-    label: "Skor Kelayakan",
-    min: 0,
-    max: 100,
-    terms: {
-      "Tidak Layak": { type: "left", params: [25, 45], color: "#dc2626", fn: (z) => bahuKiri(z, 25, 45) },
-      "Kurang Layak": { type: "tri", params: [25, 50, 75], color: "#d97706", fn: (z) => segitiga(z, 25, 50, 75) },
-      Layak: { type: "right", params: [55, 75], color: "#16a34a", fn: (z) => bahuKanan(z, 55, 75) },
-    },
-  };
-
-  const RULE_BASE = (function buildRules() {
-    const umurList = [
-      ["Baru", 0],
-      ["Sedang", 1],
-      ["Tua", 2],
-    ];
-    const kerusakanList = [
-      ["Jarang", 0],
-      ["Sedang", 1],
-      ["Sering", 2],
-    ];
-    const kondisiList = [
-      ["Baik", 0],
-      ["Cukup", 1],
-      ["Buruk", 2],
-    ];
-    const penggunaanList = [
-      ["Rendah", 0],
-      ["Sedang", 1],
-      ["Tinggi", 2],
-    ];
-
-    const rules = [];
-    let idx = 1;
-
-    for (const [uLabel, wu] of umurList) {
-      for (const [kLabel, wk] of kerusakanList) {
-        for (const [cLabel, wc] of kondisiList) {
-          for (const [pLabel, wp] of penggunaanList) {
-            const risk = wu * 2 + wk * 3 + wc * 3 + wp * 1;
-            let output = "Layak";
-            let prioritas = "Rendah";
-
-            if (risk >= 12) {
-              output = "Tidak Layak";
-              prioritas = "Tinggi";
-            } else if (risk >= 6) {
-              output = "Kurang Layak";
-              prioritas = "Sedang";
-            }
-
-            rules.push({
-              id: "R" + String(idx).padStart(2, "0"),
-              umur: uLabel,
-              kerusakan: kLabel,
-              kondisi: cLabel,
-              penggunaan: pLabel,
-              risk,
-              output,
-              prioritas,
-            });
-            idx++;
-          }
-        }
-      }
-    }
-    return rules;
-  })();
+  const RULE_BASE = [
+    { id: "R1", umur: "Baru", kerusakan: "Jarang", z: 10, output: "Rendah (z = 10)", prioritas: "Rendah" },
+    { id: "R2", umur: "Baru", kerusakan: "Sedang", z: 35, output: "Sedang (z = 35)", prioritas: "Sedang" },
+    { id: "R3", umur: "Baru", kerusakan: "Sering", z: 65, output: "Tinggi (z = 65)", prioritas: "Tinggi" },
+    { id: "R4", umur: "Sedang", kerusakan: "Jarang", z: 25, output: "Rendah (z = 25)", prioritas: "Rendah" },
+    { id: "R5", umur: "Sedang", kerusakan: "Sedang", z: 55, output: "Sedang (z = 55)", prioritas: "Sedang" },
+    { id: "R6", umur: "Sedang", kerusakan: "Sering", z: 80, output: "Kritis (z = 80)", prioritas: "Kritis" },
+    { id: "R7", umur: "Tua", kerusakan: "Jarang", z: 45, output: "Sedang (z = 45)", prioritas: "Sedang" },
+    { id: "R8", umur: "Tua", kerusakan: "Sedang", z: 75, output: "Tinggi (z = 75)", prioritas: "Tinggi" },
+    { id: "R9", umur: "Tua", kerusakan: "Sering", z: 95, output: "Kritis (z = 95)", prioritas: "Kritis" },
+  ];
 
   function fuzzifikasi(data) {
     const result = {};
@@ -157,136 +105,106 @@
     return result;
   }
 
-  function inferensiDanAgregasi(fuzzResult) {
+  function inferensiSugeno(fuzzResult) {
     const activeRules = [];
-    const agregasi = {
-      "Tidak Layak": 0,
-      "Kurang Layak": 0,
-      Layak: 0,
-    };
+    let sumAlphaZ = 0;
+    let sumAlpha = 0;
 
     for (const rule of RULE_BASE) {
       const muUmur = fuzzResult.umur.membership[rule.umur];
       const muKerusakan = fuzzResult.kerusakan.membership[rule.kerusakan];
-      const muKondisi = fuzzResult.kondisi.membership[rule.kondisi];
-      const muPenggunaan = fuzzResult.penggunaan.membership[rule.penggunaan];
 
-      const alpha = Math.min(muUmur, muKerusakan, muKondisi, muPenggunaan);
+      const alpha = Math.min(muUmur, muKerusakan);
       if (alpha > 0) {
+        const alphaZ = alpha * rule.z;
+        sumAlphaZ += alphaZ;
+        sumAlpha += alpha;
+
         activeRules.push({
           ...rule,
           mu: {
             umur: muUmur,
             kerusakan: muKerusakan,
-            kondisi: muKondisi,
-            penggunaan: muPenggunaan,
           },
-          alpha,
+          alpha: Number(alpha.toFixed(4)),
+          alphaZ: Number(alphaZ.toFixed(4)),
         });
-        if (alpha > agregasi[rule.output]) {
-          agregasi[rule.output] = alpha;
-        }
       }
     }
 
-    activeRules.sort((a, b) => b.alpha - a.alpha);
-    return { activeRules, agregasi };
-  }
+    const zStar = sumAlpha > 0 ? Number((sumAlphaZ / sumAlpha).toFixed(2)) : 0;
 
-  function defuzzifikasiCentroid(agregasi) {
-    let numerator = 0;
-    let denominator = 0;
-    const points = [];
-
-    for (let z = OUTPUT_CONFIG.min; z <= OUTPUT_CONFIG.max; z += 1) {
-      const muTL = Math.min(agregasi["Tidak Layak"], OUTPUT_CONFIG.terms["Tidak Layak"].fn(z));
-      const muKL = Math.min(agregasi["Kurang Layak"], OUTPUT_CONFIG.terms["Kurang Layak"].fn(z));
-      const muLY = Math.min(agregasi["Layak"], OUTPUT_CONFIG.terms["Layak"].fn(z));
-      const muAgg = Math.max(muTL, muKL, muLY);
-
-      numerator += z * muAgg;
-      denominator += muAgg;
-
-      points.push({
-        z,
-        muTL,
-        muKL,
-        muLY,
-        muAgg,
-      });
-    }
-
-    const zStar = denominator > 0 ? Number((numerator / denominator).toFixed(2)) : 50;
     return {
-      numerator: Number(numerator.toFixed(4)),
-      denominator: Number(denominator.toFixed(4)),
+      activeRules,
+      sumAlpha: Number(sumAlpha.toFixed(4)),
+      sumAlphaZ: Number(sumAlphaZ.toFixed(4)),
       zStar,
-      points,
     };
   }
 
-  function klasifikasiSkor(skor, data) {
-    if (skor < 40) {
+  function klasifikasiPrioritas(skor) {
+    if (skor >= 80) {
       return {
-        status: "Tidak Layak",
+        status: "Prioritas Kritis",
+        prioritas: "Kritis",
+        rekomendasi:
+          "Tangani segera. Hentikan sementara penggunaan perangkat hingga selesai diperbaiki atau diganti.",
+      };
+    }
+    if (skor >= 60) {
+      return {
+        status: "Prioritas Tinggi",
         prioritas: "Tinggi",
         rekomendasi:
-          data.kondisi < 45
-            ? "Segera hentikan pemakaian praktikum; lakukan perbaikan komponen berat / penggantian hardware."
-            : "Unit sering bermasalah; jadwalkan troubleshooting menyeluruh sebelum dipakai kembali.",
+          "Perbaikan diprioritaskan dalam waktu dekat agar tidak mengganggu jadwal praktikum.",
       };
     }
-    if (skor < 70) {
+    if (skor >= 30) {
       return {
-        status: "Kurang Layak",
+        status: "Prioritas Sedang",
         prioritas: "Sedang",
         rekomendasi:
-          data.kerusakan >= 3
-            ? "Jadwalkan maintenance berkala minggu ini (cek OS, driver, cooling, dan stabilitas hardware)."
-            : "Masih dapat dipakai terbatas; lakukan pembersihan, optimasi sistem, dan pemantauan rutin.",
+          "Masukkan ke jadwal perbaikan terencana pada periode pemeliharaan berjalan.",
       };
     }
     return {
-      status: "Layak",
+      status: "Prioritas Rendah",
       prioritas: "Rendah",
       rekomendasi:
-        "Perangkat dalam kondisi baik dan siap dipakai praktikum; cukup perawatan preventif rutin.",
+        "Perangkat masih layak pakai. Cukup pemeliharaan rutin dan pemantauan berkala.",
     };
   }
 
-  function hitungFuzzyMamdani(rawData) {
+  function hitungFuzzySugeno(rawData) {
     const data = {
       umur: Math.max(0, Math.min(10, Number(rawData.umur) || 0)),
       kerusakan: Math.max(0, Math.min(10, Number(rawData.kerusakan) || 0)),
-      kondisi: Math.max(0, Math.min(100, Number(rawData.kondisi) || 0)),
-      penggunaan: Math.max(0, Math.min(12, Number(rawData.penggunaan) || 0)),
     };
 
     const fuzzResult = fuzzifikasi(data);
-    const { activeRules, agregasi } = inferensiDanAgregasi(fuzzResult);
-    const centroid = defuzzifikasiCentroid(agregasi);
-    const { status, prioritas, rekomendasi } = klasifikasiSkor(centroid.zStar, data);
+    const inferensi = inferensiSugeno(fuzzResult);
+    const { status, prioritas, rekomendasi } = klasifikasiPrioritas(inferensi.zStar);
 
     return {
-      skor: centroid.zStar,
+      skor: inferensi.zStar,
       status,
       prioritas,
       rekomendasi,
       detail: {
         input: data,
         fuzzifikasi: fuzzResult,
-        activeRules,
+        activeRules: inferensi.activeRules,
         totalRules: RULE_BASE.length,
-        agregasi,
-        centroid,
+        sumAlpha: inferensi.sumAlpha,
+        sumAlphaZ: inferensi.sumAlphaZ,
+        zStar: inferensi.zStar,
       },
     };
   }
 
   global.FuzzyEngine = {
     INPUT_CONFIG,
-    OUTPUT_CONFIG,
     RULE_BASE,
-    hitungFuzzyMamdani,
+    hitungFuzzySugeno,
   };
 })(window);
