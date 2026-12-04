@@ -362,6 +362,8 @@ body {
 .btn.danger { background: var(--kritis); color: #fff; border-color: var(--kritis); }
 .btn.danger:hover { background: #b91c1c; }
 .btn.warning-soft { background: var(--sedang-soft); color: #92400e; border-color: #fde68a; }
+.btn.back-soft { background: var(--primary-soft); color: var(--primary-dark); border-color: #c7d2fe; }
+.btn.back-soft:hover { background: #e0e7ff; border-color: #a5b4fc; }
 .btn.small { padding: 0.4rem 0.76rem; font-size: 0.79rem; }
 .btn.danger-outline { color: var(--kritis); border-color: #fecaca; }
 .btn.danger-outline:hover { background: var(--kritis-soft); }

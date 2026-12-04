@@ -835,7 +835,7 @@
       year: "numeric",
     });
     document.getElementById("print-meta").textContent =
-      `Sistem Pakar (COM620305) · Metode Fuzzy Sugeno Orde Nol · Dicetak ${nowText} · Total ${daftar.length} Unit`;
+      `Sistem Pakar · Metode Fuzzy Sugeno Orde Nol · Dicetak ${nowText} · Total ${daftar.length} Unit`;
 
     const total = daftar.length;
     document.getElementById("dist-summary-text").textContent =
