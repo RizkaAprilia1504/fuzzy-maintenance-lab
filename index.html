@@ -7,248 +7,369 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="hero-badge">Proyek UAS Sistem Pakar (COM620305) · Metode Fuzzy Sugeno Orde Nol (9 Aturan)</div>
-      <h1>Sistem Penentuan Kelayakan &amp; Prioritas Perbaikan</h1>
-      <p>Komputer &amp; Laptop Laboratorium · Fuzzifikasi, Inferensi Min, &amp; Defuzzifikasi Weighted Average</p>
-
-      <div class="kpi-strip" aria-label="Ringkasan Daftar Perangkat">
-        <div class="kpi-pill">
-          <span class="kpi-label">Total Unit</span>
-          <strong id="kpi-total">0</strong>
-        </div>
-        <div class="kpi-pill kpi-high">
-          <span class="kpi-label">Prioritas Kritis / Tinggi</span>
-          <strong id="kpi-tinggi">0</strong>
-        </div>
-        <div class="kpi-pill kpi-mid">
-          <span class="kpi-label">Prioritas Sedang</span>
-          <strong id="kpi-sedang">0</strong>
-        </div>
-        <div class="kpi-pill kpi-low">
-          <span class="kpi-label">Prioritas Rendah</span>
-          <strong id="kpi-rendah">0</strong>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">FS</div>
+        <div>
+          <div class="brand-title">Maintenance Prioritas Lab</div>
+          <div class="brand-sub">Fuzzy Inference System · Sugeno Orde Nol</div>
         </div>
       </div>
+
+      <nav class="main-nav" aria-label="Navigasi Halaman">
+        <button type="button" class="nav-btn active" data-page="analisis">Dashboard &amp; Analisis</button>
+        <button type="button" class="nav-btn" data-page="proses">Visualisasi &amp; Proses Fuzzy</button>
+        <button type="button" class="nav-btn" data-page="daftar">
+          Daftar Prioritas <span class="nav-count" id="nav-count-daftar">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-page="validasi">Uji Validasi</button>
+        <button type="button" class="nav-btn" data-page="tentang">Model Fuzzy</button>
+      </nav>
     </div>
   </header>
 
-  <main class="container">
-    <section class="card card-input">
-      <div class="card-header">
-        <h2>Input Data Perangkat</h2>
-        <span class="tag-mode" id="form-mode-badge">Mode Tambah</span>
-      </div>
-
-      <div class="preset-bar">
-        <span class="preset-label">Uji Cepat:</span>
-        <button type="button" class="chip-btn" data-preset="kasus1">Kasus 1 (U=6, F=7)</button>
-        <button type="button" class="chip-btn" data-preset="kasus2">Kasus 2 (U=3, F=3)</button>
-        <button type="button" class="chip-btn" data-preset="prima">Prima</button>
-        <button type="button" class="chip-btn" data-preset="rusak">Rusak Berat</button>
-        <button type="button" class="chip-btn" data-preset="ekstremBawah">Ekstrem Bawah</button>
-        <button type="button" class="chip-btn" data-preset="ekstremAtas">Ekstrem Atas</button>
-      </div>
-
-      <form id="form-perangkat" novalidate>
-        <div class="field-grid">
-          <div class="field">
-            <label for="nama">Kode / Nama Perangkat <span class="req">*</span></label>
-            <input type="text" id="nama" placeholder="contoh: PC-LAB1-05" value="PC-LAB1-05" required>
+  <main class="shell">
+    <section class="page active" id="page-analisis">
+      <div class="hero-banner">
+        <div class="hero-copy">
+          <span class="hero-pill">Sistem Pakar (COM620305) · FMIPA Universitas Lampung</span>
+          <h1>Penentuan Kelayakan &amp; Prioritas Perbaikan Komputer/Laptop Lab</h1>
+          <p>Evaluasi objektif berbasis <strong>2 Variabel Input</strong> (Usia Perangkat &amp; Frekuensi Kerusakan) dan <strong>9 Aturan Sugeno Orde Nol</strong>.</p>
+        </div>
+        <div class="hero-kpis">
+          <div class="kpi-tile">
+            <span>Total Unit</span>
+            <strong id="kpi-total">0</strong>
           </div>
-          <div class="field">
-            <label for="lokasi">Lokasi / Ruangan Lab</label>
-            <input type="text" id="lokasi" placeholder="contoh: Lab Komputer 1" value="Lab Komputer 1">
+          <div class="kpi-tile kpi-kritis">
+            <span>Kritis</span>
+            <strong id="kpi-kritis">0</strong>
+          </div>
+          <div class="kpi-tile kpi-tinggi">
+            <span>Tinggi</span>
+            <strong id="kpi-tinggi">0</strong>
+          </div>
+          <div class="kpi-tile kpi-sedang">
+            <span>Sedang</span>
+            <strong id="kpi-sedang">0</strong>
+          </div>
+          <div class="kpi-tile kpi-rendah">
+            <span>Rendah</span>
+            <strong id="kpi-rendah">0</strong>
           </div>
         </div>
+      </div>
 
-        <div class="slider-group">
-          <div class="field slider-field">
-            <div class="field-top">
-              <label for="umur">Usia Perangkat (U)</label>
-              <div class="num-unit">
-                <input type="number" id="umur-num" min="0" max="10" step="0.5" value="6" aria-label="Usia perangkat dalam tahun">
-                <span>tahun</span>
+      <div class="grid-two">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Input Data Perangkat</h2>
+              <p class="sub-text">Masukkan kode perangkat &amp; pilih lokasi lab, lalu atur nilai usia serta kerusakan.</p>
+            </div>
+            <span class="mode-badge" id="form-mode-badge">Mode Tambah</span>
+          </div>
+
+          <div class="preset-bar">
+            <span class="preset-title">Uji Cepat:</span>
+            <button type="button" class="chip-btn" data-preset="uji1">Kasus Uji 1 (6, 7)</button>
+            <button type="button" class="chip-btn" data-preset="uji2">Kasus Uji 2 (3, 3)</button>
+            <button type="button" class="chip-btn" data-preset="ekstremBawah">Ekstrem Bawah (0, 0)</button>
+            <button type="button" class="chip-btn" data-preset="ekstremAtas">Ekstrem Atas (9, 9)</button>
+            <button type="button" class="chip-btn" data-preset="batas">Batas (0, 10)</button>
+          </div>
+
+          <form id="form-perangkat" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="nama">Kode / Nama Perangkat <span class="req">*</span></label>
+                <input type="text" id="nama" placeholder="contoh: PC-LAB1-05" value="" required>
+              </div>
+              <div class="field">
+                <label for="lokasi">Lokasi / Ruangan Lab <span class="req">*</span></label>
+                <select id="lokasi" required>
+                  <option value="">-- Pilih Ruangan Lab --</option>
+                  <option value="Lab Komputer 1">Lab Komputer 1</option>
+                  <option value="Lab Komputer 2">Lab Komputer 2</option>
+                  <option value="Lab RPL">Lab RPL</option>
+                  <option value="Lab Jaringan">Lab Jaringan</option>
+                  <option value="Lab Basis Data">Lab Basis Data</option>
+                  <option value="Lab Multimedia">Lab Multimedia</option>
+                  <option value="__custom__">Lainnya (ketik manual)...</option>
+                </select>
+                <input type="text" id="lokasi-custom" class="mt-input" placeholder="Ketik nama ruangan lab..." hidden>
               </div>
             </div>
-            <input type="range" id="umur" min="0" max="10" step="0.5" value="6">
-            <div class="fuzz-tags" id="tags-umur"></div>
-          </div>
 
-          <div class="field slider-field">
-            <div class="field-top">
-              <label for="kerusakan">Frekuensi Kerusakan (F)</label>
-              <div class="num-unit">
-                <input type="number" id="kerusakan-num" min="0" max="10" step="0.5" value="7" aria-label="Frekuensi kerusakan per bulan">
-                <span>kali/bulan</span>
+            <div class="input-cards">
+              <div class="slider-card">
+                <div class="slider-top">
+                  <div>
+                    <label for="umur">Input 1 · Usia Perangkat (U)</label>
+                    <small>Lama pemakaian sejak awal operasional lab</small>
+                  </div>
+                  <div class="num-box">
+                    <input type="number" id="umur-num" min="0" max="10" step="0.5" value="6" aria-label="Usia perangkat dalam tahun">
+                    <span>tahun</span>
+                  </div>
+                </div>
+                <input type="range" id="umur" min="0" max="10" step="0.5" value="6">
+                <div class="scale-ticks">
+                  <span>0 th</span><span>2 th</span><span>5 th</span><span>8 th</span><span>10 th</span>
+                </div>
+                <div class="fuzz-tags" id="tags-umur"></div>
+              </div>
+
+              <div class="slider-card">
+                <div class="slider-top">
+                  <div>
+                    <label for="kerusakan">Input 2 · Frekuensi Kerusakan (F)</label>
+                    <small>Rata-rata gangguan perangkat per bulan</small>
+                  </div>
+                  <div class="num-box">
+                    <input type="number" id="kerusakan-num" min="0" max="10" step="0.5" value="7" aria-label="Frekuensi kerusakan per bulan">
+                    <span>kali/bln</span>
+                  </div>
+                </div>
+                <input type="range" id="kerusakan" min="0" max="10" step="0.5" value="7">
+                <div class="scale-ticks">
+                  <span>0x</span><span>2x</span><span>5x</span><span>8x</span><span>10x</span>
+                </div>
+                <div class="fuzz-tags" id="tags-kerusakan"></div>
               </div>
             </div>
-            <input type="range" id="kerusakan" min="0" max="10" step="0.5" value="7">
-            <div class="fuzz-tags" id="tags-kerusakan"></div>
+
+            <p id="error" class="error-msg" hidden></p>
+
+            <div class="form-actions">
+              <button type="submit" class="btn primary" id="btn-submit">Simpan ke Daftar Prioritas</button>
+              <button type="button" class="btn warning-soft" id="btn-batal-edit" hidden>Batal Edit</button>
+              <button type="reset" class="btn">Reset</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" id="card-hasil">
+          <div class="card-head">
+            <div>
+              <h2>Hasil Analisis Sugeno</h2>
+              <p class="sub-text" id="hasil-device-sub">Simulasi Input · Lokasi belum dipilih</p>
+            </div>
+            <span class="mode-badge live" id="hasil-sync-badge">Preview Langsung</span>
           </div>
-        </div>
 
-        <p id="error" class="error" hidden></p>
-
-        <div class="actions">
-          <button type="submit" class="btn primary" id="btn-submit">Simpan ke Daftar Prioritas</button>
-          <button type="button" class="btn secondary" id="btn-batal-edit" hidden>Batal Edit</button>
-          <button type="reset" class="btn">Reset</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="card card-result" id="card-hasil">
-      <div class="card-header">
-        <h2>Hasil Analisis Fuzzy Sugeno</h2>
-        <span class="tag-mode live" id="hasil-sync-badge">Preview Langsung</span>
-      </div>
-
-      <div id="hasil">
-        <div class="result-device">
-          <div>
-            <p class="nama-hasil" id="hasil-nama">PC-LAB1-05</p>
-            <p class="lokasi-hasil" id="hasil-lokasi">Lab Komputer 1</p>
-          </div>
-          <span class="badge Tinggi" id="hasil-prioritas">Prioritas Tinggi</span>
-        </div>
-
-        <div class="score-showcase">
-          <div class="score-number-wrap">
-            <small>Skor Prioritas (Z* Weighted Average)</small>
-            <div class="score-big">
-              <strong id="hasil-skor">77.00</strong>
-              <span>/ 100</span>
+          <div class="gauge-panel">
+            <svg viewBox="0 0 240 135" class="gauge-svg" aria-label="Skor Prioritas Perbaikan">
+              <path d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/>
+              <path id="gauge-arc" d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#ea580c" stroke-width="18" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
+              <text x="120" y="84" text-anchor="middle" class="gauge-label-top">Skor Prioritas (Z*)</text>
+              <text x="120" y="114" text-anchor="middle" class="gauge-score" id="hasil-skor">77.00</text>
+            </svg>
+            <div class="gauge-meta">
+              <span class="prio-badge Tinggi" id="hasil-kategori">Prioritas Tinggi</span>
+              <div class="status-text" id="hasil-status">Segera Diperbaiki</div>
             </div>
           </div>
-          <div class="status-box">
-            <small>Kategori Prioritas</small>
-            <strong id="hasil-status">Prioritas Tinggi</strong>
-          </div>
-        </div>
 
-        <div class="meter-wrap">
-          <div class="meter">
-            <div class="meter-fill" id="meter-fill"></div>
+          <div class="tier-bar">
+            <div class="tier-seg t-rendah" id="tier-rendah"><span>&lt;30 Rendah</span></div>
+            <div class="tier-seg t-sedang" id="tier-sedang"><span>30–59 Sedang</span></div>
+            <div class="tier-seg t-tinggi" id="tier-tinggi"><span>60–79 Tinggi</span></div>
+            <div class="tier-seg t-kritis" id="tier-kritis"><span>80–100 Kritis</span></div>
           </div>
-          <div class="meter-scale">
-            <span>0 (Rendah)</span>
-            <span>30</span>
-            <span>60</span>
-            <span>80 (Kritis)</span>
-            <span>100</span>
-          </div>
-        </div>
 
-        <div class="rekom-box" id="rekom-box">
-          <strong>Rekomendasi Teknisi:</strong>
-          <p id="hasil-rekomendasi">-</p>
-        </div>
+          <div class="rekom-box Tinggi" id="rekom-box">
+            <strong>Rekomendasi Tindakan Teknisi:</strong>
+            <p id="hasil-rekomendasi">-</p>
+          </div>
+
+          <div class="mini-sugeno-box">
+            <div class="mini-sugeno-head">
+              <strong>Ringkasan Weighted Average</strong>
+              <button type="button" class="link-btn" id="btn-goto-proses">Lihat Grafik &amp; Proses Lengkap ></button>
+            </div>
+            <div class="formula-pill" id="mini-formula"></div>
+            <div class="mini-fired-list" id="mini-fired-list"></div>
+          </div>
+        </section>
       </div>
     </section>
 
-    <section class="card full card-fuzzy-detail">
-      <div class="card-header wrap">
+    <section class="page" id="page-proses" hidden>
+      <div class="page-head">
         <div>
-          <h2>Proses Perhitungan Fuzzy Sugeno</h2>
-          <p class="sub-muted">Visualisasi fungsi keanggotaan (2 input), aturan terpicu (α-predikat &amp; konstanta z), nilai Z*, dan uji validasi 10 data.</p>
+          <h2>Visualisasi Fungsi Keanggotaan &amp; Proses Sugeno</h2>
+          <p class="sub-text">Terhubung otomatis dengan input pada Dashboard &amp; Analisis: <strong id="proses-device-title">-</strong>.</p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Tahapan Perhitungan Fuzzy">
-          <button type="button" class="tab-btn active" data-tab="tab-centroid" role="tab" aria-selected="true">Grafik Output &amp; Z*</button>
-          <button type="button" class="tab-btn" data-tab="tab-fuzzifikasi" role="tab" aria-selected="false">Fuzzifikasi (2 Input)</button>
-          <button type="button" class="tab-btn" data-tab="tab-inferensi" role="tab" aria-selected="false">Inferensi Sugeno (<span id="count-active-rules">0</span>)</button>
-          <button type="button" class="tab-btn" data-tab="tab-rules" role="tab" aria-selected="false">Basis Aturan (9 Rule)</button>
-          <button type="button" class="tab-btn" data-tab="tab-validasi" role="tab" aria-selected="false">Uji Validasi (10 Data)</button>
+        <div class="page-head-actions">
+          <button type="button" class="btn small" id="btn-back-analisis">Ubah Input</button>
         </div>
       </div>
 
-      <div class="tab-panel active" id="tab-centroid">
-        <div class="canvas-toolbar">
-          <div class="legend-row">
-            <span class="legend-item">Konstanta aturan aktif (α<sub>i</sub> pada z<sub>i</sub>)</span>
-            <span class="legend-item">Garis putus: Skor akhir Z*</span>
+      <div class="grid-two">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Grafik Input 1: Usia Perangkat (U)</h3>
+              <p class="sub-text">Baru [0,0,2,5] · Sedang [2,5,8] · Tua [5,8,10,10]</p>
+            </div>
+            <button type="button" class="btn small" data-download-canvas="canvas-u" data-filename="grafik-usia-U.png">Unduh PNG</button>
           </div>
-          <div class="hover-readout" id="centroid-hover">-</div>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="canvas-centroid" width="960" height="260"></canvas>
-        </div>
-        <div class="formula-strip" id="formula-centroid"></div>
-      </div>
-
-      <div class="tab-panel" id="tab-fuzzifikasi">
-        <div class="fuzz-grid" id="fuzz-cards"></div>
-      </div>
-
-      <div class="tab-panel" id="tab-inferensi">
-        <div class="infer-summary" id="infer-summary"></div>
-        <div class="table-wrap max-h">
-          <table>
-            <thead>
-              <tr>
-                <th>Rule</th>
-                <th>Usia (U)</th>
-                <th>Kerusakan (F)</th>
-                <th>α = min(μ_U, μ_F)</th>
-                <th>Konstanta z_i</th>
-                <th>α · z_i</th>
-                <th>α · z_i (2)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="active-rules-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-rules">
-        <div class="rules-toolbar">
-          <input type="search" id="rule-search" placeholder="Cari rule (contoh: R1, Tua, Sering)...">
-          <select id="rule-filter" aria-label="Filter basis aturan">
-            <option value="all">Semua Aturan (9)</option>
-            <option value="active">Hanya Rule Aktif Saat Ini</option>
-            <option value="Rendah">Prioritas: Rendah</option>
-            <option value="Sedang">Prioritas: Sedang</option>
-            <option value="Tinggi">Prioritas: Tinggi</option>
-            <option value="Kritis">Prioritas: Kritis</option>
-          </select>
-          <div class="view-toggle" role="group" aria-label="Mode tampilan rule base">
-            <button type="button" class="pill-filter active" data-ruleview="list">Daftar (9)</button>
-            <button type="button" class="pill-filter" data-ruleview="matrix">Matriks 3×3</button>
+          <div class="canvas-box">
+            <canvas id="canvas-u" width="540" height="240"></canvas>
           </div>
-        </div>
-        <div id="rules-list-wrap" class="table-wrap max-h">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th>
-                <th>IF Usia (U)</th>
-                <th>AND Kerusakan (F)</th>
-                <th>THEN z</th>
-                <th>Prioritas</th>
-                <th>Status Saat Ini</th>
-              </tr>
-            </thead>
-            <tbody id="all-rules-body"></tbody>
-          </table>
-        </div>
-        <div id="rules-matrix-wrap" class="table-wrap" hidden></div>
+          <div class="fuzz-tags spaced" id="proses-tags-u"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Grafik Input 2: Frekuensi Kerusakan (F)</h3>
+              <p class="sub-text">Jarang [0,0,2,5] · Sedang [2,5,8] · Sering [5,8,10,10]</p>
+            </div>
+            <button type="button" class="btn small" data-download-canvas="canvas-f" data-filename="grafik-frekuensi-F.png">Unduh PNG</button>
+          </div>
+          <div class="canvas-box">
+            <canvas id="canvas-f" width="540" height="240"></canvas>
+          </div>
+          <div class="fuzz-tags spaced" id="proses-tags-f"></div>
+        </section>
       </div>
 
-      <div class="tab-panel" id="tab-validasi">
-        <div class="val-toolbar">
-          <div class="val-summary" id="val-summary"></div>
-          <button type="button" class="btn small primary" id="btn-load-validation">Masukkan 10 Data ke Daftar Prioritas</button>
+      <div class="grid-two mt-gap">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Visualisasi Output Sugeno (Singleton z<sub>i</sub> &amp; Z*)</h3>
+              <p class="sub-text">Setiap aturan menghasilkan konstanta z<sub>i</sub> dengan bobot α<sub>i</sub> = min(μ<sub>U</sub>, μ<sub>F</sub>).</p>
+            </div>
+            <button type="button" class="btn small" data-download-canvas="canvas-sugeno" data-filename="grafik-output-sugeno.png">Unduh PNG</button>
+          </div>
+          <div class="canvas-box">
+            <canvas id="canvas-sugeno" width="540" height="250"></canvas>
+          </div>
+          <div class="formula-banner" id="proses-formula-full"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Matriks Basis Aturan 3×3 (R1–R9)</h3>
+              <p class="sub-text">Sel yang disorot adalah aturan aktif (α &gt; 0) untuk input saat ini.</p>
+            </div>
+          </div>
+          <div id="matrix-3x3" class="matrix-wrap"></div>
+        </section>
+      </div>
+
+      <section class="card mt-gap">
+        <div class="card-head">
+          <div>
+            <h3>Tabel Evaluasi 9 Aturan &amp; Perhitungan Weighted Average</h3>
+            <p class="sub-text">Rincian nilai derajat keanggotaan, α-predikat, konstanta z<sub>i</sub>, dan perkalian α<sub>i</sub> · z<sub>i</sub>.</p>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
-                <th>Skenario Uji</th>
+                <th>Aturan</th>
+                <th>Usia (U)</th>
+                <th>Frekuensi (F)</th>
+                <th>μ<sub>U</sub></th>
+                <th>μ<sub>F</sub></th>
+                <th>α = min(μ<sub>U</sub>, μ<sub>F</sub>)</th>
+                <th>Konsekuen z<sub>i</sub></th>
+                <th>α<sub>i</sub> · z<sub>i</sub></th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="proses-rules-body"></tbody>
+            <tfoot id="proses-rules-foot"></tfoot>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="page" id="page-daftar" hidden>
+      <div class="print-header">
+        <h1>Laporan Daftar Prioritas Perbaikan Komputer / Laptop Lab</h1>
+        <p id="print-meta">Sistem Pakar · Metode Fuzzy Sugeno Orde Nol</p>
+      </div>
+
+      <div class="page-head">
+        <div>
+          <h2>Daftar Prioritas Perbaikan Lab</h2>
+          <p class="sub-text">Diurutkan otomatis dari skor Z* tertinggi (paling mendesak diperbaiki). Tersimpan otomatis di browser.</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn small" id="btn-export" type="button">Ekspor CSV</button>
+          <button class="btn small" id="btn-print" type="button">Cetak Laporan</button>
+          <button class="btn small danger-outline" id="btn-hapus-semua" type="button">Hapus Semua</button>
+        </div>
+      </div>
+
+      <section class="card print-card">
+        <div class="dist-wrap">
+          <div class="dist-head">
+            <strong>Distribusi Prioritas Perangkat Terdaftar</strong>
+            <span id="dist-summary-text">0 unit</span>
+          </div>
+          <div class="dist-bar" id="dist-bar"></div>
+        </div>
+
+        <div class="table-filter-bar">
+          <input type="search" id="table-search" placeholder="Cari kode perangkat atau ruangan lab...">
+          <div class="filter-pills" role="group" aria-label="Filter prioritas">
+            <button type="button" class="pill-filter active" data-prio="all">Semua</button>
+            <button type="button" class="pill-filter" data-prio="Kritis">Kritis</button>
+            <button type="button" class="pill-filter" data-prio="Tinggi">Tinggi</button>
+            <button type="button" class="pill-filter" data-prio="Sedang">Sedang</button>
+            <button type="button" class="pill-filter" data-prio="Rendah">Rendah</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Perangkat</th>
+                <th>Lokasi Lab</th>
                 <th>Usia (U)</th>
                 <th>Kerusakan (F)</th>
+                <th>Skor Z*</th>
+                <th>Kategori Prioritas</th>
+                <th>Rekomendasi</th>
+                <th class="no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-body"></tbody>
+          </table>
+        </div>
+        <p id="tabel-kosong" class="placeholder">Belum ada perangkat tersimpan. Isi form pada halaman <b>Dashboard &amp; Analisis</b> lalu klik <b>Simpan ke Daftar Prioritas</b>.</p>
+      </section>
+    </section>
+
+    <section class="page" id="page-validasi" hidden>
+      <div class="page-head">
+        <div>
+          <h2>Pengujian &amp; Validasi 10 Data Uji</h2>
+        </div>
+      </div>
+
+      <div class="val-kpis" id="val-kpis"></div>
+
+      <section class="card mt-gap">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Skenario</th>
+                <th>U (thn)</th>
+                <th>F (kali/bln)</th>
                 <th>Z* Manual</th>
                 <th>Z* Program</th>
                 <th>Galat (%)</th>
@@ -259,60 +380,120 @@
             <tbody id="validation-body"></tbody>
           </table>
         </div>
-      </div>
+        <div class="callout-note">
+          <strong>Catatan Validasi Uji 7 (U = 4, F = 4):</strong>
+          Dengan μ<sub>Baru</sub> = 1/3, μ<sub>Sedang(U)</sub> = 2/3, μ<sub>Jarang</sub> = 1/3, dan μ<sub>Sedang(F)</sub> = 2/3, maka
+          Σ(α·z<sub>i</sub>) = 10(1/3) + 35(1/3) + 25(1/3) + 55(2/3) = 180/3 = <strong>60,0000</strong> dan Σα = 5/3 = <strong>1,6667</strong>,
+          sehingga <strong>Z* = 60 / (5/3) = 36,00</strong> (kategori <strong>Prioritas Sedang</strong>).
+        </div>
+      </section>
     </section>
 
-    <section class="card full card-table">
-      <div class="table-head">
+    <section class="page" id="page-tentang" hidden>
+      <div class="page-head">
         <div>
-          <h2>Daftar Prioritas Perbaikan Lab</h2>
-          <p class="sub-muted">Diurutkan dari skor Z* tertinggi (prioritas perbaikan paling mendesak). Data tersimpan otomatis di browser.</p>
-        </div>
-        <div class="table-actions">
-          <button class="btn small" id="btn-export" type="button">Ekspor CSV</button>
-          <button class="btn small" id="btn-print" type="button">Cetak Laporan</button>
-          <button class="btn small danger-outline" id="btn-hapus-semua" type="button">Hapus Semua</button>
+          <h2>Model Fuzzy Sugeno Orde Nol</h2>
+          <p class="sub-text">Arsitektur variabel, persamaan fungsi keanggotaan, inferensi, defuzzifikasi, dan kategori keputusan.</p>
         </div>
       </div>
 
-      <div class="table-filter-bar">
-        <input type="search" id="table-search" placeholder="Cari kode perangkat atau ruangan lab...">
-        <div class="filter-pills" role="group" aria-label="Filter prioritas">
-          <button type="button" class="pill-filter active" data-prio="all">Semua</button>
-          <button type="button" class="pill-filter" data-prio="Kritis">Kritis</button>
-          <button type="button" class="pill-filter" data-prio="Tinggi">Tinggi</button>
-          <button type="button" class="pill-filter" data-prio="Sedang">Sedang</button>
-          <button type="button" class="pill-filter" data-prio="Rendah">Rendah</button>
-        </div>
+      <div class="flow-strip">
+        <div class="flow-step"><span>1</span><strong>Input Crisp</strong><small>Usia U &amp; Kerusakan F (0–10)</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span>2</span><strong>Fuzzifikasi</strong><small>3 himpunan per variabel</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span>3</span><strong>Inferensi MIN</strong><small>9 aturan IF–THEN (α<sub>i</sub>)</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span>4</span><strong>Weighted Average</strong><small>Z* = Σ(α<sub>i</sub>·z<sub>i</sub>) / Σα<sub>i</sub></small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span>5</span><strong>Prioritas</strong><small>Rendah, Sedang, Tinggi, Kritis</small></div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Perangkat</th>
-              <th>Lab</th>
-              <th>Usia</th>
-              <th>Kerusakan</th>
-              <th>Skor Z*</th>
-              <th>Kategori</th>
-              <th>Prioritas</th>
-              <th class="no-print">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="tabel-body"></tbody>
-        </table>
+      <div class="grid-two mt-gap">
+        <section class="card">
+          <h3>Arsitektur Variabel Sistem</h3>
+          <div class="table-wrap mt-sub">
+            <table>
+              <thead>
+                <tr><th>Variabel</th><th>Jenis</th><th>Semesta</th><th>Himpunan / Nilai</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Usia Perangkat (U)</strong></td><td>Input 1</td><td>0–10 tahun</td><td>Baru, Sedang, Tua</td></tr>
+                <tr><td><strong>Frekuensi Kerusakan (F)</strong></td><td>Input 2</td><td>0–10 kali/bln</td><td>Jarang, Sedang, Sering</td></tr>
+                <tr><td><strong>Skor Prioritas (Z)</strong></td><td>Output</td><td>0–100 poin</td><td>Konstanta z<sub>i</sub> (10–95)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="mt-sub">Persamaan Fungsi Keanggotaan</h3>
+          <div class="eq-list">
+            <div class="eq-item">
+              <strong>Bahu Kiri (Baru / Jarang): [0, 0, 2, 5]</strong>
+              <code>μ(x) = 1 (x ≤ 2); (5 − x)/3 (2 &lt; x &lt; 5); 0 (x ≥ 5)</code>
+            </div>
+            <div class="eq-item">
+              <strong>Segitiga (Sedang): [2, 5, 8]</strong>
+              <code>μ(x) = (x − 2)/3 (2 &lt; x ≤ 5); (8 − x)/3 (5 &lt; x &lt; 8); 0 (lainnya)</code>
+            </div>
+            <div class="eq-item">
+              <strong>Bahu Kanan (Tua / Sering): [5, 8, 10, 10]</strong>
+              <code>μ(x) = 0 (x ≤ 5); (x − 5)/3 (5 &lt; x &lt; 8); 1 (x ≥ 8)</code>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Inferensi &amp; Defuzzifikasi Sugeno</h3>
+          <div class="eq-list">
+            <div class="eq-item">
+              <strong>1. Predikat Aturan (Operator AND / MIN)</strong>
+              <code>α<sub>i</sub> = min(μ<sub>U</sub>(U), μ<sub>F</sub>(F)) untuk i = 1..9</code>
+            </div>
+            <div class="eq-item">
+              <strong>2. Defuzzifikasi (Weighted Average)</strong>
+              <code>Z* = (Σ α<sub>i</sub> · z<sub>i</sub>) / (Σ α<sub>i</sub>)</code>
+            </div>
+          </div>
+
+          <h3 class="mt-sub">Rentang Kategori Keputusan (Z*)</h3>
+          <div class="table-wrap mt-sub">
+            <table>
+              <thead>
+                <tr><th>Rentang Z*</th><th>Kategori</th><th>Tindakan</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>0 – &lt; 30</td><td><span class="prio-badge Rendah">Prioritas Rendah</span></td><td>Layak pakai, perawatan rutin</td></tr>
+                <tr><td>30 – &lt; 60</td><td><span class="prio-badge Sedang">Prioritas Sedang</span></td><td>Perbaikan terencana</td></tr>
+                <tr><td>60 – &lt; 80</td><td><span class="prio-badge Tinggi">Prioritas Tinggi</span></td><td>Prioritaskan dalam waktu dekat</td></tr>
+                <tr><td>80 – 100</td><td><span class="prio-badge Kritis">Prioritas Kritis</span></td><td>Tangani segera / hentikan pakai</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
-      <p id="tabel-kosong" class="placeholder">Belum ada perangkat tersimpan. Klik <b>Simpan ke Daftar Prioritas</b> atau muat data dari tab <b>Uji Validasi</b>.</p>
     </section>
   </main>
 
-  <footer>
-    Proyek UAS Sistem Pakar (COM620305) · S1 Sistem Informasi FMIPA Universitas Lampung · Fuzzy Sugeno · 2026
+  <footer class="footer">
+    Proyek UAS Sistem Pakar (COM620305) · Jurusan Ilmu Komputer FMIPA Universitas Lampung · Metode Fuzzy Sugeno Orde Nol · 2026
   </footer>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-icon" id="toast-icon">✓</span>
+    <span id="toast-text"></span>
+  </div>
+
+  <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">?</div>
+      <h3 id="modal-title">Konfirmasi</h3>
+      <p id="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modal-cancel">Batal</button>
+        <button type="button" class="btn primary" id="modal-confirm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
 
   <script src="fuzzy.js"></script>
   <script src="script.js"></script>

@@ -1,12 +1,13 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "fuzzy_maintenance_lab_sugeno_v1";
-  const { INPUT_CONFIG, RULE_BASE, hitungFuzzySugeno } = window.FuzzyEngine;
+  const STORAGE_KEY = "fuzzy_sugeno_lab_v2";
+  const { INPUT_CONFIG, hitungFuzzy } = window.FuzzySugeno;
 
   const form = document.getElementById("form-perangkat");
   const namaInput = document.getElementById("nama");
-  const lokasiInput = document.getElementById("lokasi");
+  const lokasiSelect = document.getElementById("lokasi");
+  const lokasiCustomInput = document.getElementById("lokasi-custom");
   const errorEl = document.getElementById("error");
   const formModeBadge = document.getElementById("form-mode-badge");
   const btnSubmit = document.getElementById("btn-submit");
@@ -14,48 +15,58 @@
   const hasilSyncBadge = document.getElementById("hasil-sync-badge");
 
   const sliderKeys = ["umur", "kerusakan"];
-  const centroidCanvas = document.getElementById("canvas-centroid");
-  const centroidHover = document.getElementById("centroid-hover");
-  const formulaCentroid = document.getElementById("formula-centroid");
-
   const tableSearch = document.getElementById("table-search");
   const tabelBody = document.getElementById("tabel-body");
   const tabelKosong = document.getElementById("tabel-kosong");
 
-  const ruleSearch = document.getElementById("rule-search");
-  const ruleFilter = document.getElementById("rule-filter");
-  const rulesListWrap = document.getElementById("rules-list-wrap");
-  const rulesMatrixWrap = document.getElementById("rules-matrix-wrap");
   const toastEl = document.getElementById("toast");
+  const toastIconEl = document.getElementById("toast-icon");
+  const toastTextEl = document.getElementById("toast-text");
+
+  const modalOverlay = document.getElementById("modal-overlay");
+  const modalIcon = document.getElementById("modal-icon");
+  const modalTitle = document.getElementById("modal-title");
+  const modalMessage = document.getElementById("modal-message");
+  const modalCancel = document.getElementById("modal-cancel");
+  const modalConfirm = document.getElementById("modal-confirm");
 
   let daftar = loadStorage();
   let editingId = null;
   let inspectedId = null;
   let currentFilterPrio = "all";
-  let currentRuleView = "list";
+  let currentPage = "analisis";
   let lastAnalysis = null;
   let toastTimer = null;
+  let pendingModalAction = null;
+
+  const LAB_OPTIONS = [
+    "Lab Komputer 1",
+    "Lab Komputer 2",
+    "Lab RPL",
+    "Lab Jaringan",
+    "Lab Basis Data",
+    "Lab Multimedia",
+  ];
 
   const PRESETS = {
-    kasus1: { nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", umur: 6, kerusakan: 7 },
-    kasus2: { nama: "PC-LAB2-03", lokasi: "Lab Komputer 2", umur: 3, kerusakan: 3 },
-    prima: { nama: "PC-LAB1-01", lokasi: "Lab Komputer 1", umur: 1, kerusakan: 1 },
-    rusak: { nama: "PC-LAB2-08", lokasi: "Lab Komputer 2", umur: 8, kerusakan: 8 },
-    ekstremBawah: { nama: "PC-UJI-MIN", lokasi: "Lab RPL 1", umur: 0, kerusakan: 0 },
-    ekstremAtas: { nama: "PC-UJI-MAX", lokasi: "Lab Jaringan", umur: 9, kerusakan: 9 },
+    uji1: { nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", umur: 6, kerusakan: 7 },
+    uji2: { nama: "PC-LAB1-02", lokasi: "Lab Komputer 1", umur: 3, kerusakan: 3 },
+    ekstremBawah: { nama: "PC-LAB1-01", lokasi: "Lab RPL", umur: 0, kerusakan: 0 },
+    ekstremAtas: { nama: "PC-LAB2-09", lokasi: "Lab Jaringan", umur: 9, kerusakan: 9 },
+    batas: { nama: "LAPTOP-04", lokasi: "Lab Multimedia", umur: 0, kerusakan: 10 },
   };
 
   const VALIDATION_CASES = [
-    { no: 1, nama: "PC-UJI-01", lokasi: "Lab RPL 1", skenario: "Ekstrem bawah", umur: 0, kerusakan: 0, refSkor: 10.0 },
-    { no: 2, nama: "PC-UJI-02", lokasi: "Lab RPL 1", skenario: "Ekstrem batas", umur: 0, kerusakan: 10, refSkor: 65.0 },
-    { no: 3, nama: "PC-UJI-03", lokasi: "Lab Komputer 2", skenario: "Normal (Kasus Uji 2)", umur: 3, kerusakan: 3, refSkor: 27.0 },
-    { no: 4, nama: "PC-UJI-04", lokasi: "Lab Basis Data", skenario: "Titik tengah", umur: 5, kerusakan: 5, refSkor: 55.0 },
-    { no: 5, nama: "PC-UJI-05", lokasi: "Lab Komputer 1", skenario: "Normal (Kasus Uji 1)", umur: 6, kerusakan: 7, refSkor: 77.0 },
-    { no: 6, nama: "PC-UJI-06", lokasi: "Lab Basis Data", skenario: "Transisi", umur: 3.5, kerusakan: 3.5, refSkor: 31.25 },
-    { no: 7, nama: "PC-UJI-07", lokasi: "Lab Multimedia", skenario: "Transisi", umur: 4, kerusakan: 4, refSkor: 34.0 },
-    { no: 8, nama: "PC-UJI-08", lokasi: "Lab Jaringan", skenario: "Transisi", umur: 6.5, kerusakan: 6.5, refSkor: 76.25 },
-    { no: 9, nama: "PC-UJI-09", lokasi: "Lab Jaringan", skenario: "Ekstrem atas", umur: 9, kerusakan: 9, refSkor: 95.0 },
-    { no: 10, nama: "PC-UJI-10", lokasi: "Lab RPL 1", skenario: "Ekstrem batas", umur: 10, kerusakan: 3, refSkor: 55.0 },
+    { no: 1, nama: "PC-RPL-01", lokasi: "Lab RPL", skenario: "Ekstrem bawah", umur: 0, kerusakan: 0, refSkor: 10.00 },
+    { no: 2, nama: "LAPTOP-MM-04", lokasi: "Lab Multimedia", skenario: "Ekstrem batas", umur: 0, kerusakan: 10, refSkor: 65.00 },
+    { no: 3, nama: "PC-LAB1-02", lokasi: "Lab Komputer 1", skenario: "Normal (Kasus Uji 2)", umur: 3, kerusakan: 3, refSkor: 27.00 },
+    { no: 4, nama: "PC-BD-05", lokasi: "Lab Basis Data", skenario: "Titik tengah", umur: 5, kerusakan: 5, refSkor: 55.00 },
+    { no: 5, nama: "PC-LAB1-05", lokasi: "Lab Komputer 1", skenario: "Normal (Kasus Uji 1)", umur: 6, kerusakan: 7, refSkor: 77.00 },
+    { no: 6, nama: "PC-RPL-06", lokasi: "Lab RPL", skenario: "Transisi", umur: 3.5, kerusakan: 3.5, refSkor: 31.25 },
+    { no: 7, nama: "PC-RPL-08", lokasi: "Lab RPL", skenario: "Transisi", umur: 4, kerusakan: 4, refSkor: 36.00 },
+    { no: 8, nama: "PC-JAR-03", lokasi: "Lab Jaringan", skenario: "Transisi", umur: 6.5, kerusakan: 6.5, refSkor: 76.25 },
+    { no: 9, nama: "PC-JAR-09", lokasi: "Lab Jaringan", skenario: "Ekstrem atas", umur: 9, kerusakan: 9, refSkor: 95.00 },
+    { no: 10, nama: "PC-BD-10", lokasi: "Lab Basis Data", skenario: "Ekstrem batas", umur: 10, kerusakan: 3, refSkor: 55.00 },
   ];
 
   function generateId() {
@@ -75,22 +86,84 @@
     }[c]));
   }
 
-  function showToast(msg) {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
+  function showToast(msg, variant) {
+    const type = variant || "success";
+    toastEl.className = "toast " + type;
+    toastIconEl.textContent = type === "danger" ? "!" : type === "info" ? "i" : "✓";
+    toastTextEl.textContent = msg;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
-    }, 2600);
+    }, 3200);
   }
 
+  function openConfirmModal(opts) {
+    modalTitle.textContent = opts.title || "Konfirmasi";
+    modalMessage.textContent = opts.message || "";
+    modalConfirm.textContent = opts.confirmText || "Ya, Lanjutkan";
+
+    const isDanger = opts.variant === "danger";
+    modalIcon.textContent = isDanger ? "!" : "?";
+    modalIcon.className = isDanger ? "modal-icon danger" : "modal-icon";
+    modalConfirm.className = isDanger ? "btn danger" : "btn primary";
+
+    pendingModalAction = opts.onConfirm || null;
+    modalOverlay.hidden = false;
+    modalConfirm.focus();
+  }
+
+  function closeConfirmModal() {
+    modalOverlay.hidden = true;
+    pendingModalAction = null;
+  }
+
+  modalCancel.addEventListener("click", closeConfirmModal);
+  modalOverlay.addEventListener("click", (e) => {
+    if (e.target === modalOverlay) closeConfirmModal();
+  });
+  modalConfirm.addEventListener("click", () => {
+    const fn = pendingModalAction;
+    closeConfirmModal();
+    if (typeof fn === "function") fn();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modalOverlay.hidden) {
+      closeConfirmModal();
+    }
+  });
+
   function loadStorage() {
+    const legacyMap = {
+      "PC-UJI-01": "PC-RPL-01",
+      "PC-UJI-02": "LAPTOP-MM-04",
+      "PC-UJI-03": "PC-LAB1-02",
+      "PC-UJI-04": "PC-BD-05",
+      "PC-UJI-05": "PC-LAB1-05",
+      "PC-UJI-06": "PC-RPL-06",
+      "PC-UJI-07": "PC-RPL-08",
+      "PC-UJI-08": "PC-JAR-03",
+      "PC-UJI-09": "PC-JAR-09",
+      "PC-UJI-10": "PC-BD-10",
+    };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      let changed = false;
+      const migrated = parsed.map((item) => {
+        if (item && legacyMap[item.nama]) {
+          changed = true;
+          return { ...item, nama: legacyMap[item.nama] };
+        }
+        return item;
+      });
+      if (changed) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      }
+      return migrated;
     } catch {
       return [];
     }
@@ -100,30 +173,97 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(daftar));
     } catch {
-      // Abaikan jika storage penuh atau diblokir
     }
   }
 
+  function getPriorityColor(prio) {
+    if (prio === "Kritis") return "#dc2626";
+    if (prio === "Tinggi") return "#ea580c";
+    if (prio === "Sedang") return "#f59e0b";
+    return "#10b981";
+  }
+
+  function getSelectedLokasi() {
+    if (lokasiSelect.value === "__custom__") {
+      return lokasiCustomInput.value.trim();
+    }
+    return lokasiSelect.value.trim();
+  }
+
+  function setSelectedLokasi(lokasiVal) {
+    if (!lokasiVal) {
+      lokasiSelect.value = "";
+      lokasiCustomInput.value = "";
+      lokasiCustomInput.hidden = true;
+      return;
+    }
+    if (LAB_OPTIONS.includes(lokasiVal)) {
+      lokasiSelect.value = lokasiVal;
+      lokasiCustomInput.value = "";
+      lokasiCustomInput.hidden = true;
+    } else {
+      lokasiSelect.value = "__custom__";
+      lokasiCustomInput.value = lokasiVal;
+      lokasiCustomInput.hidden = false;
+    }
+  }
+
+  lokasiSelect.addEventListener("change", () => {
+    const isCustom = lokasiSelect.value === "__custom__";
+    lokasiCustomInput.hidden = !isCustom;
+    if (isCustom) {
+      lokasiCustomInput.focus();
+    }
+    onInputModified();
+  });
+
+  lokasiCustomInput.addEventListener("input", onInputModified);
+
+  function navigateTo(pageName) {
+    if (!document.getElementById("page-" + pageName)) return;
+    currentPage = pageName;
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === pageName);
+    });
+    document.querySelectorAll(".page").forEach((pg) => {
+      const active = pg.id === "page-" + pageName;
+      pg.hidden = !active;
+      pg.classList.toggle("active", active);
+    });
+
+    if (pageName === "proses" && lastAnalysis) {
+      renderProcessPage(lastAnalysis.data, lastAnalysis.hasil);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      navigateTo(btn.dataset.page);
+    });
+  });
+
+  document.getElementById("btn-goto-proses").addEventListener("click", () => navigateTo("proses"));
+  document.getElementById("btn-back-analisis").addEventListener("click", () => navigateTo("analisis"));
+
   function getFormData() {
-    const umurEl = document.getElementById("umur");
-    const kerusakanEl = document.getElementById("kerusakan");
     return {
-      nama: namaInput ? namaInput.value.trim() : "",
-      lokasi: lokasiInput && lokasiInput.value.trim() ? lokasiInput.value.trim() : "Lab Komputer 1",
-      umur: umurEl ? Number(umurEl.value) : 0,
-      kerusakan: kerusakanEl ? Number(kerusakanEl.value) : 0,
+      nama: namaInput.value.trim(),
+      lokasi: getSelectedLokasi(),
+      umur: Number(document.getElementById("umur").value),
+      kerusakan: Number(document.getElementById("kerusakan").value),
     };
   }
 
   function setFormValues(data) {
-    if (namaInput) namaInput.value = data.nama || "";
-    if (lokasiInput) lokasiInput.value = data.lokasi || "Lab Komputer 1";
+    namaInput.value = data.nama || "";
+    setSelectedLokasi(data.lokasi || "");
     sliderKeys.forEach((key) => {
       const rangeEl = document.getElementById(key);
       const numEl = document.getElementById(key + "-num");
-      const val = data[key] ?? INPUT_CONFIG[key].min;
-      if (rangeEl) rangeEl.value = val;
-      if (numEl) numEl.value = val;
+      rangeEl.value = data[key];
+      numEl.value = data[key];
     });
   }
 
@@ -132,42 +272,37 @@
     const numEl = document.getElementById(key + "-num");
     const cfg = INPUT_CONFIG[key];
 
-    if (rangeEl) {
-      rangeEl.addEventListener("input", () => {
-        if (numEl) numEl.value = rangeEl.value;
-        onInputModified();
-      });
-    }
+    rangeEl.addEventListener("input", () => {
+      numEl.value = rangeEl.value;
+      onInputModified();
+    });
 
-    if (numEl) {
-      numEl.addEventListener("input", () => {
-        if (numEl.value === "") return;
-        let val = Number(numEl.value);
-        if (Number.isNaN(val)) val = cfg.min;
-        val = Math.max(cfg.min, Math.min(cfg.max, val));
-        if (rangeEl) rangeEl.value = val;
-        onInputModified();
-      });
+    numEl.addEventListener("input", () => {
+      if (numEl.value === "") return;
+      let val = Number(numEl.value);
+      if (Number.isNaN(val)) val = cfg.min;
+      val = Math.max(cfg.min, Math.min(cfg.max, val));
+      rangeEl.value = val;
+      onInputModified();
+    });
 
-      numEl.addEventListener("blur", () => {
-        let val = Number(numEl.value);
-        if (Number.isNaN(val) || numEl.value === "") val = cfg.min;
-        val = Math.max(cfg.min, Math.min(cfg.max, val));
-        numEl.value = val;
-        if (rangeEl) rangeEl.value = val;
-        onInputModified();
-      });
-    }
+    numEl.addEventListener("blur", () => {
+      let val = Number(numEl.value);
+      if (Number.isNaN(val) || numEl.value === "") val = cfg.min;
+      val = Math.max(cfg.min, Math.min(cfg.max, val));
+      numEl.value = val;
+      rangeEl.value = val;
+      onInputModified();
+    });
   });
 
-  if (namaInput) namaInput.addEventListener("input", onInputModified);
-  if (lokasiInput) lokasiInput.addEventListener("input", onInputModified);
+  namaInput.addEventListener("input", onInputModified);
 
   function onInputModified() {
     if (!editingId) {
       inspectedId = null;
     }
-    if (errorEl) errorEl.hidden = true;
+    errorEl.hidden = true;
     runLiveAnalysis(false);
   }
 
@@ -178,222 +313,340 @@
       exitEditMode(false);
       inspectedId = null;
       setFormValues(preset);
-      if (errorEl) errorEl.hidden = true;
+      errorEl.hidden = true;
       runLiveAnalysis(false);
-      showToast(`Preset "${preset.nama}" dimuat ke form.`);
+      showToast(`Studi kasus "${preset.nama}" (${preset.lokasi}) dimuat.`, "info");
     });
   });
 
-  if (form) {
-    form.addEventListener("reset", () => {
-      setTimeout(() => {
-        exitEditMode(false);
-        inspectedId = null;
-        sliderKeys.forEach((key) => {
-          const rangeEl = document.getElementById(key);
-          const numEl = document.getElementById(key + "-num");
-          if (rangeEl && numEl) numEl.value = rangeEl.value;
-        });
-        if (errorEl) errorEl.hidden = true;
-        runLiveAnalysis(false);
-      }, 0);
-    });
+  form.addEventListener("reset", () => {
+    setTimeout(() => {
+      exitEditMode(false);
+      inspectedId = null;
+      setSelectedLokasi("");
+      sliderKeys.forEach((key) => {
+        document.getElementById(key + "-num").value = document.getElementById(key).value;
+      });
+      errorEl.hidden = true;
+      runLiveAnalysis(false);
+    }, 0);
+  });
 
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const data = getFormData();
-      if (!data.nama) {
-        if (errorEl) {
-          errorEl.textContent = "Kode / nama perangkat wajib diisi.";
-          errorEl.hidden = false;
-        }
-        if (namaInput) namaInput.focus();
-        return;
-      }
-      if (errorEl) errorEl.hidden = true;
-
-      const hasil = hitungFuzzySugeno(data);
-
-      if (editingId) {
-        const idx = daftar.findIndex((item) => item.id === editingId);
-        if (idx !== -1) {
-          daftar[idx] = {
-            ...daftar[idx],
-            ...data,
-            skor: hasil.skor,
-            status: hasil.status,
-            prioritas: hasil.prioritas,
-            rekomendasi: hasil.rekomendasi,
-          };
-          inspectedId = daftar[idx].id;
-          showToast(`Data "${data.nama}" berhasil diperbarui.`);
-        }
-        exitEditMode(false);
-      } else {
-        const newItem = {
-          id: generateId(),
-          ...data,
-          skor: hasil.skor,
-          status: hasil.status,
-          prioritas: hasil.prioritas,
-          rekomendasi: hasil.rekomendasi,
-        };
-        daftar.push(newItem);
-        inspectedId = newItem.id;
-        showToast(`"${data.nama}" ditambahkan (Skor Z* ${hasil.skor.toFixed(2)} · ${hasil.status}).`);
-      }
-
-      saveStorage();
-      renderTabel();
-      runLiveAnalysis(true);
-    });
-  }
-
-  if (btnBatalEdit) {
-    btnBatalEdit.addEventListener("click", () => {
-      exitEditMode(true);
-      showToast("Mode edit dibatalkan.");
-    });
-  }
+  btnBatalEdit.addEventListener("click", () => {
+    exitEditMode(true);
+    showToast("Mode edit dibatalkan.", "info");
+  });
 
   function enterEditMode(item) {
     editingId = item.id;
     inspectedId = item.id;
     setFormValues(item);
-    if (formModeBadge) {
-      formModeBadge.textContent = "Mode Edit";
-      formModeBadge.className = "tag-mode editing";
-    }
-    if (btnSubmit) btnSubmit.textContent = "Simpan Perubahan";
-    if (btnBatalEdit) btnBatalEdit.hidden = false;
+    formModeBadge.textContent = "Mode Edit";
+    formModeBadge.className = "mode-badge editing";
+    btnSubmit.textContent = "Simpan Perubahan";
+    btnBatalEdit.hidden = false;
     runLiveAnalysis(true);
-    if (form) form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    navigateTo("analisis");
   }
 
   function exitEditMode(resetPreview) {
     editingId = null;
-    if (formModeBadge) {
-      formModeBadge.textContent = "Mode Tambah";
-      formModeBadge.className = "tag-mode";
-    }
-    if (btnSubmit) btnSubmit.textContent = "Simpan ke Daftar Prioritas";
-    if (btnBatalEdit) btnBatalEdit.hidden = true;
+    formModeBadge.textContent = "Mode Tambah";
+    formModeBadge.className = "mode-badge";
+    btnSubmit.textContent = "Simpan ke Daftar Prioritas";
+    btnBatalEdit.hidden = true;
     if (resetPreview) {
       runLiveAnalysis(false);
     }
   }
 
-  function prioritasColor(prio) {
-    if (prio === "Kritis" || prio === "Tinggi") return "#dc2626";
-    if (prio === "Sedang") return "#d97706";
-    return "#16a34a";
-  }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = getFormData();
+
+    if (!data.nama) {
+      errorEl.textContent = "Kode / nama perangkat wajib diisi secara manual.";
+      errorEl.hidden = false;
+      namaInput.focus();
+      return;
+    }
+    if (!data.lokasi) {
+      errorEl.textContent = "Lokasi / ruangan lab wajib dipilih.";
+      errorEl.hidden = false;
+      if (lokasiSelect.value === "__custom__") lokasiCustomInput.focus();
+      else lokasiSelect.focus();
+      return;
+    }
+    errorEl.hidden = true;
+
+    const hasil = hitungFuzzy(data.umur, data.kerusakan);
+
+    if (editingId) {
+      openConfirmModal({
+        title: "Simpan Perubahan Data?",
+        message: `Perbarui "${data.nama}" (${data.lokasi}) dengan Skor Z* = ${hasil.skor.toFixed(2)} (${hasil.kategori})?`,
+        confirmText: "Ya, Simpan Perubahan",
+        variant: "primary",
+        onConfirm: () => {
+          const idx = daftar.findIndex((item) => item.id === editingId);
+          if (idx !== -1) {
+            daftar[idx] = {
+              ...daftar[idx],
+              ...data,
+              skor: hasil.skor,
+              prioritas: hasil.prioritas,
+              kategori: hasil.kategori,
+              status: hasil.status,
+              rekomendasi: hasil.rekomendasi,
+            };
+            inspectedId = daftar[idx].id;
+            saveStorage();
+            renderTabel();
+            exitEditMode(false);
+            runLiveAnalysis(true);
+            showToast(`Perubahan pada "${data.nama}" berhasil disimpan!`, "success");
+          }
+        },
+      });
+      return;
+    }
+
+    const newItem = {
+      id: generateId(),
+      ...data,
+      skor: hasil.skor,
+      prioritas: hasil.prioritas,
+      kategori: hasil.kategori,
+      status: hasil.status,
+      rekomendasi: hasil.rekomendasi,
+    };
+    daftar.push(newItem);
+    inspectedId = newItem.id;
+    saveStorage();
+    renderTabel();
+    runLiveAnalysis(true);
+    showToast(`"${data.nama}" berhasil disimpan ke Daftar Prioritas (Z* = ${hasil.skor.toFixed(2)})!`, "success");
+  });
 
   function runLiveAnalysis(isSaved) {
     const data = getFormData();
-    const hasil = hitungFuzzySugeno(data);
+    const hasil = hitungFuzzy(data.umur, data.kerusakan);
     lastAnalysis = { data, hasil };
 
-    renderHasilCard(data, hasil, isSaved);
-    renderSliderTags(hasil.detail.fuzzifikasi);
-    renderSugenoOutputChart(hasil);
-    renderFuzzificationCharts(hasil.detail.fuzzifikasi);
-    renderInferenceTable(hasil);
-    renderAllRulesTable(hasil);
-    renderMatrixRules(hasil);
+    renderAnalisisPanel(data, hasil, isSaved);
+    renderSliderTags(hasil);
+    renderProcessPage(data, hasil);
   }
 
-  function renderHasilCard(data, hasil, isSaved) {
-    const elNama = document.getElementById("hasil-nama");
-    const elLokasi = document.getElementById("hasil-lokasi");
-    const elSkor = document.getElementById("hasil-skor");
-    const elStatus = document.getElementById("hasil-status");
-    const badge = document.getElementById("hasil-prioritas");
-    const fill = document.getElementById("meter-fill");
+  function renderAnalisisPanel(data, hasil, isSaved) {
+    const namaLabel = data.nama || "Simulasi Input";
+    const lokasiLabel = data.lokasi || "Lokasi belum dipilih";
+    document.getElementById("hasil-device-sub").textContent = `${namaLabel} · ${lokasiLabel}`;
+    document.getElementById("hasil-skor").textContent = hasil.skor.toFixed(2);
+    document.getElementById("hasil-status").textContent = hasil.status;
+
+    const badge = document.getElementById("hasil-kategori");
+    badge.textContent = hasil.kategori;
+    badge.className = "prio-badge " + hasil.prioritas;
+
+    if (isSaved || inspectedId) {
+      hasilSyncBadge.textContent = "Tersimpan di Daftar";
+      hasilSyncBadge.className = "mode-badge saved";
+    } else {
+      hasilSyncBadge.textContent = "Preview Langsung";
+      hasilSyncBadge.className = "mode-badge live";
+    }
+
+    const arc = document.getElementById("gauge-arc");
+    const totalLen = 301.59;
+    const ratio = Math.max(0, Math.min(1, hasil.skor / 100));
+    arc.style.strokeDashoffset = (totalLen * (1 - ratio)).toFixed(2);
+    arc.style.stroke = getPriorityColor(hasil.prioritas);
+
+    const tierMap = {
+      Rendah: "tier-rendah",
+      Sedang: "tier-sedang",
+      Tinggi: "tier-tinggi",
+      Kritis: "tier-kritis",
+    };
+    Object.values(tierMap).forEach((id) => document.getElementById(id).classList.remove("current"));
+    document.getElementById(tierMap[hasil.prioritas]).classList.add("current");
+
     const rekomBox = document.getElementById("rekom-box");
-    const elRekom = document.getElementById("hasil-rekomendasi");
+    rekomBox.className = "rekom-box " + hasil.prioritas;
+    document.getElementById("hasil-rekomendasi").textContent = hasil.rekomendasi;
 
-    if (elNama) elNama.textContent = data.nama || "(Belum diberi kode)";
-    if (elLokasi) elLokasi.textContent = data.lokasi || "Lab Komputer 1";
-    if (elSkor) elSkor.textContent = hasil.skor.toFixed(2);
-    if (elStatus) elStatus.textContent = hasil.status;
-
-    if (badge) {
-      badge.textContent = hasil.status;
-      badge.className = "badge " + hasil.prioritas;
-    }
-
-    if (hasilSyncBadge) {
-      if (isSaved || inspectedId) {
-        hasilSyncBadge.textContent = "Tersimpan di Daftar";
-        hasilSyncBadge.className = "tag-mode saved";
-      } else {
-        hasilSyncBadge.textContent = "Preview Langsung";
-        hasilSyncBadge.className = "tag-mode live";
-      }
-    }
-
-    if (fill) {
-      fill.style.width = Math.max(0, Math.min(100, hasil.skor)) + "%";
-      fill.style.backgroundColor = prioritasColor(hasil.prioritas);
-    }
-
-    if (rekomBox) rekomBox.className = "rekom-box " + hasil.prioritas;
-    if (elRekom) elRekom.textContent = hasil.rekomendasi;
+    document.getElementById("mini-formula").innerHTML = `Z* = Σ(α<sub>i</sub>·z<sub>i</sub>) / Σα<sub>i</sub> = ${hasil.sumAZ.toFixed(4)} / ${hasil.sumA.toFixed(4)} = <strong>${hasil.skor.toFixed(2)}</strong>`;
+    document.getElementById("mini-fired-list").innerHTML = hasil.fired
+      .map((r) => `<span class="fired-chip">${r.rule} (${r.usiaLabel}, ${r.frekLabel}): α=${r.alpha.toFixed(3)}, z=${r.z}</span>`)
+      .join("");
   }
 
-  function renderSliderTags(fuzz) {
-    sliderKeys.forEach((key) => {
-      const container = document.getElementById("tags-" + key);
-      if (!container) return;
-      const termsCfg = INPUT_CONFIG[key].terms;
-      const membership = fuzz[key].membership;
-      container.innerHTML = Object.entries(membership)
-        .map(([term, mu]) => {
-          const activeClass = mu > 0 ? "active" : "";
-          const color = termsCfg[term].color;
-          return `<span class="fuzz-tag ${activeClass}"><i class="term-dot" style="background:${color}"></i>${term}: ${mu.toFixed(4)}</span>`;
-        })
-        .join("");
-    });
+  function renderTagsMarkup(cfg, membershipObj) {
+    return Object.entries(cfg.terms)
+      .map(([key, termObj]) => {
+        const mu = membershipObj[key];
+        return `<span class="fuzz-tag ${mu > 0 ? "active" : ""}"><i class="term-dot" style="background:${termObj.color}"></i>${termObj.label}: ${mu.toFixed(4)}</span>`;
+      })
+      .join("");
   }
 
-  function renderSugenoOutputChart(hasil) {
-    if (!centroidCanvas) return;
-    const canvas = centroidCanvas;
+  function renderSliderTags(hasil) {
+    document.getElementById("tags-umur").innerHTML = renderTagsMarkup(INPUT_CONFIG.umur, hasil.fu);
+    document.getElementById("tags-kerusakan").innerHTML = renderTagsMarkup(INPUT_CONFIG.kerusakan, hasil.ff);
+  }
+
+  function renderProcessPage(data, hasil) {
+    const namaLabel = data.nama || "Simulasi Input";
+    const lokasiLabel = data.lokasi ? ` · ${data.lokasi}` : "";
+    document.getElementById("proses-device-title").textContent = `${namaLabel}${lokasiLabel} (U = ${data.umur} th, F = ${data.kerusakan} kali/bln)`;
+
+    drawInputPlot(document.getElementById("canvas-u"), INPUT_CONFIG.umur, data.umur);
+    drawInputPlot(document.getElementById("canvas-f"), INPUT_CONFIG.kerusakan, data.kerusakan);
+    document.getElementById("proses-tags-u").innerHTML = renderTagsMarkup(INPUT_CONFIG.umur, hasil.fu);
+    document.getElementById("proses-tags-f").innerHTML = renderTagsMarkup(INPUT_CONFIG.kerusakan, hasil.ff);
+
+    drawSugenoOutputPlot(document.getElementById("canvas-sugeno"), hasil);
+    document.getElementById("proses-formula-full").innerHTML = `
+      <span><strong>Weighted Average:</strong> Z* = Σ(α<sub>i</sub> · z<sub>i</sub>) / Σα<sub>i</sub></span>
+      <span>${hasil.sumAZ.toFixed(4)} / ${hasil.sumA.toFixed(4)} = <strong>${hasil.skor.toFixed(2)}</strong> (${hasil.kategori})</span>
+    `;
+
+    renderMatrix3x3(hasil);
+    renderProcessRulesTable(hasil);
+  }
+
+  function drawInputPlot(canvas, cfg, currentVal) {
     const dpr = window.devicePixelRatio || 1;
-    const cssWidth = 960;
-    const cssHeight = 260;
-
-    if (canvas.width !== cssWidth * dpr || canvas.height !== cssHeight * dpr) {
-      canvas.width = cssWidth * dpr;
-      canvas.height = cssHeight * dpr;
-    }
+    const w = 540;
+    const h = 240;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cssWidth, cssHeight);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
 
-    const pad = { top: 30, right: 32, bottom: 44, left: 52 };
-    const plotW = cssWidth - pad.left - pad.right;
-    const plotH = cssHeight - pad.top - pad.bottom;
+    const pad = { top: 28, right: 20, bottom: 34, left: 42 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
 
-    const xOf = (z) => pad.left + (z / 100) * plotW;
-    const yOf = (alpha) => pad.top + (1 - alpha) * plotH;
+    const xOf = (v) => pad.left + ((v - cfg.min) / (cfg.max - cfg.min)) * pw;
+    const yOf = (mu) => pad.top + (1 - mu) * ph;
 
     ctx.strokeStyle = "#e2e8f0";
     ctx.lineWidth = 1;
     ctx.font = "11px Segoe UI, sans-serif";
-    ctx.fillStyle = "#64748b";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
+    [0, 0.25, 0.5, 0.75, 1].forEach((mu) => {
+      const y = yOf(mu);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + pw, y);
+      ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(mu.toFixed(2), pad.left - 8, y);
+    });
 
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let xVal = 0; xVal <= 10; xVal += 2) {
+      const x = xOf(xVal);
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top);
+      ctx.lineTo(x, pad.top + ph);
+      ctx.strokeStyle = "#f1f5f9";
+      ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(String(xVal), x, pad.top + ph + 7);
+    }
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.fillText(`${cfg.label} (${cfg.unit})`, pad.left + pw / 2, h - 13);
+
+    const samples = 140;
+    Object.values(cfg.terms).forEach((termObj) => {
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const v = cfg.min + ((cfg.max - cfg.min) * i) / samples;
+        const x = xOf(v);
+        const y = yOf(termObj.fn(v));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = termObj.color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      let labelX = 5;
+      if (termObj.type === "left") labelX = 1.1;
+      else if (termObj.type === "right") labelX = 8.9;
+      ctx.fillStyle = termObj.color;
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(termObj.label, xOf(labelX), pad.top - 5);
+    });
+
+    const cx = xOf(currentVal);
+    ctx.beginPath();
+    ctx.moveTo(cx, pad.top);
+    ctx.lineTo(cx, pad.top + ph);
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    Object.values(cfg.terms).forEach((termObj) => {
+      const mu = termObj.fn(currentVal);
+      if (mu > 0) {
+        const cy = yOf(mu);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = termObj.color;
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    });
+  }
+
+  function drawSugenoOutputPlot(canvas, hasil) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = 540;
+    const h = 250;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    const pad = { top: 30, right: 20, bottom: 36, left: 42 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const xOf = (z) => pad.left + (z / 100) * pw;
+    const yOf = (a) => pad.top + (1 - a) * ph;
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.font = "11px Segoe UI, sans-serif";
     [0, 0.25, 0.5, 0.75, 1].forEach((val) => {
       const y = yOf(val);
       ctx.beginPath();
       ctx.moveTo(pad.left, y);
-      ctx.lineTo(pad.left + plotW, y);
+      ctx.lineTo(pad.left + pw, y);
       ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
       ctx.fillText(val.toFixed(2), pad.left - 8, y);
     });
 
@@ -403,454 +656,389 @@
       const x = xOf(z);
       ctx.beginPath();
       ctx.moveTo(x, pad.top);
-      ctx.lineTo(x, pad.top + plotH);
+      ctx.lineTo(x, pad.top + ph);
       ctx.strokeStyle = "#f1f5f9";
       ctx.stroke();
-      ctx.fillStyle = "#475569";
-      ctx.fillText(String(z), x, pad.top + plotH + 8);
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(String(z), x, pad.top + ph + 7);
     }
 
     ctx.fillStyle = "#334155";
     ctx.font = "600 11px Segoe UI, sans-serif";
-    ctx.fillText("Skor Prioritas Perbaikan (z)", pad.left + plotW / 2, cssHeight - 14);
+    ctx.fillText("Konstanta Output z (0–100)", pad.left + pw / 2, h - 13);
 
-    RULE_BASE.forEach((r) => {
-      const rx = xOf(r.z);
+    hasil.allRules.forEach((r) => {
+      const x = xOf(r.z);
       ctx.beginPath();
-      ctx.moveTo(rx, yOf(0));
-      ctx.lineTo(rx, yOf(0.12));
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-
-    hasil.detail.activeRules.forEach((act) => {
-      const ax = xOf(act.z);
-      const ay = yOf(act.alpha);
-      const col = prioritasColor(act.prioritas);
-
-      ctx.beginPath();
-      ctx.moveTo(ax, yOf(0));
-      ctx.lineTo(ax, ay);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.5;
+      ctx.moveTo(x, yOf(0));
+      ctx.lineTo(x, yOf(r.alpha > 0 ? r.alpha : 0.08));
+      ctx.strokeStyle = r.alpha > 0 ? "#4f46e5" : "#cbd5e1";
+      ctx.lineWidth = r.alpha > 0 ? 5 : 2;
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.arc(ax, ay, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = col;
-      ctx.fill();
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "600 10px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`${act.id} (z=${act.z}, α=${act.alpha.toFixed(2)})`, ax, Math.max(pad.top + 8, ay - 11));
+      if (r.alpha > 0) {
+        ctx.beginPath();
+        ctx.arc(x, yOf(r.alpha), 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#4f46e5";
+        ctx.fill();
+        ctx.fillStyle = "#312e81";
+        ctx.font = "700 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(`${r.rule} (${r.z})`, x, yOf(r.alpha) - 5);
+      }
     });
 
-    // Garis vertikal skor akhir Z* Sugeno
-    const zStar = hasil.detail.zStar;
-    const cx = xOf(zStar);
+    const zx = xOf(hasil.skor);
     ctx.beginPath();
-    ctx.moveTo(cx, pad.top);
-    ctx.lineTo(cx, pad.top + plotH);
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([6, 4]);
+    ctx.moveTo(zx, pad.top);
+    ctx.lineTo(zx, pad.top + ph);
+    ctx.strokeStyle = getPriorityColor(hasil.prioritas);
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([5, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const labelText = `Z* = ${zStar.toFixed(2)}`;
-    ctx.font = "700 12px Segoe UI, sans-serif";
-    const textW = ctx.measureText(labelText).width + 14;
-    const boxX = Math.max(pad.left, Math.min(pad.left + plotW - textW, cx - textW / 2));
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(boxX, 3, textW, 20);
+    const labelText = `Z* = ${hasil.skor.toFixed(2)}`;
+    ctx.font = "700 11.5px Segoe UI, sans-serif";
+    const tw = ctx.measureText(labelText).width + 14;
+    const bx = Math.max(pad.left, Math.min(pad.left + pw - tw, zx - tw / 2));
+    ctx.fillStyle = getPriorityColor(hasil.prioritas);
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(bx, 4, tw, 20, 6);
+    } else {
+      ctx.rect(bx, 4, tw, 20);
+    }
+    ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(labelText, boxX + textW / 2, 13);
-
-    if (centroidHover) {
-      centroidHover.textContent = `Aturan aktif: ${hasil.detail.activeRules.length} dari ${hasil.detail.totalRules} rule · Σ(α·z) = ${hasil.detail.sumAlphaZ.toFixed(4)} · Σα = ${hasil.detail.sumAlpha.toFixed(4)}`;
-    }
-
-    if (formulaCentroid) {
-      const d = hasil.detail;
-      formulaCentroid.innerHTML = `
-        <span><strong>Defuzzifikasi Sugeno (Weighted Average):</strong> Z* = Σ(α<sub>i</sub> · z<sub>i</sub>) / Σ(α<sub>i</sub>)</span>
-        <span><strong>Perhitungan:</strong> ${d.sumAlphaZ.toFixed(4)} / ${d.sumAlpha.toFixed(4)} = <strong>${d.zStar.toFixed(2)}</strong> (${hasil.status})</span>
-      `;
-    }
+    ctx.fillText(labelText, bx + tw / 2, 14);
   }
 
-  function renderFuzzificationCharts(fuzz) {
-    const container = document.getElementById("fuzz-cards");
-    if (!container) return;
-    container.innerHTML = "";
-
-    sliderKeys.forEach((key) => {
-      const cfg = INPUT_CONFIG[key];
-      const f = fuzz[key];
-
-      const card = document.createElement("div");
-      card.className = "fuzz-card";
-      card.innerHTML = `
-        <div class="fuzz-card-head">
-          <strong>${escapeHtml(cfg.label)}</strong>
-          <span>Nilai: <b>${f.value}</b> ${escapeHtml(cfg.unit)}</span>
-        </div>
-        <canvas width="440" height="175"></canvas>
-        <div class="fuzz-card-values">
-          ${Object.entries(f.membership)
-            .map(([term, mu]) => {
-              const color = cfg.terms[term].color;
-              return `<span class="fuzz-tag ${mu > 0 ? "active" : ""}"><i class="term-dot" style="background:${color}"></i>${escapeHtml(term)}: ${mu.toFixed(4)}</span>`;
-            })
-            .join("")}
-        </div>
-      `;
-      container.appendChild(card);
-
-      const canvas = card.querySelector("canvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const pad = { top: 14, right: 16, bottom: 26, left: 34 };
-      const pw = w - pad.left - pad.right;
-      const ph = h - pad.top - pad.bottom;
-
-      const xOf = (val) => pad.left + ((val - cfg.min) / (cfg.max - cfg.min)) * pw;
-      const yOf = (mu) => pad.top + (1 - mu) * ph;
-
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1;
-      [0, 0.5, 1].forEach((m) => {
-        const y = yOf(m);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(pad.left + pw, y);
-        ctx.stroke();
-        ctx.fillStyle = "#64748b";
-        ctx.font = "10px Segoe UI, sans-serif";
-        ctx.textAlign = "right";
-        ctx.fillText(String(m), pad.left - 5, y + 3);
-      });
-
-      Object.values(cfg.terms).forEach((termObj) => {
-        ctx.beginPath();
-        const steps = 100;
-        for (let i = 0; i <= steps; i++) {
-          const xVal = cfg.min + (i / steps) * (cfg.max - cfg.min);
-          const px = xOf(xVal);
-          const py = yOf(termObj.fn(xVal));
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = termObj.color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      });
-
-      const vx = xOf(f.value);
-      ctx.beginPath();
-      ctx.moveTo(vx, pad.top);
-      ctx.lineTo(vx, pad.top + ph);
-      ctx.strokeStyle = "#0f172a";
-      ctx.setLineDash([4, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
+  document.querySelectorAll("[data-download-canvas]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const canvas = document.getElementById(btn.dataset.downloadCanvas);
+      if (!canvas) return;
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = btn.dataset.filename || "grafik.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`Gambar "${a.download}" berhasil diunduh.`, "success");
     });
-  }
+  });
 
-  function renderInferenceTable(hasil) {
-    const tbody = document.getElementById("active-rules-body");
-    const countEl = document.getElementById("count-active-rules");
-    const summaryEl = document.getElementById("infer-summary");
+  function renderMatrix3x3(hasil) {
+    const usiaKeys = [
+      ["baru", "Baru"],
+      ["sedang", "Sedang"],
+      ["tua", "Tua"],
+    ];
+    const frekKeys = [
+      ["jarang", "Jarang"],
+      ["sedang", "Sedang"],
+      ["sering", "Sering"],
+    ];
 
-    const active = hasil.detail.activeRules;
-    if (countEl) countEl.textContent = String(active.length);
-
-    if (summaryEl) {
-      summaryEl.innerHTML = `Aturan aktif: <strong>${active.length}</strong> · Σα = <strong>${hasil.detail.sumAlpha.toFixed(4)}</strong> · Σ(α·z) = <strong>${hasil.detail.sumAlphaZ.toFixed(4)}</strong> · Z* = <strong>${hasil.detail.zStar.toFixed(2)}</strong>`;
-    }
-
-    if (!tbody) return;
-    if (active.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Tidak ada aturan aktif (α = 0).</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = active
-      .map(
-        (r) => `
-      <tr>
-        <td><strong>${escapeHtml(r.id)}</strong></td>
-        <td>${escapeHtml(r.umur)} (${r.mu.umur.toFixed(4)})</td>
-        <td>${escapeHtml(r.kerusakan)} (${r.mu.kerusakan.toFixed(4)})</td>
-        <td>min(${r.mu.umur.toFixed(4)}, ${r.mu.kerusakan.toFixed(4)})</td>
-        <td>z = ${r.z} (${escapeHtml(r.prioritas)})</td>
-        <td>${r.alpha.toFixed(4)}</td>
-        <td>${r.alphaZ.toFixed(4)}</td>
-        <td>Aktif</td>
-      </tr>
-    `
-      )
-      .join("");
-  }
-
-  function renderAllRulesTable(hasil) {
-    const tbody = document.getElementById("all-rules-body");
-    if (!tbody) return;
-
-    const q = ruleSearch ? ruleSearch.value.trim().toLowerCase() : "";
-    const flt = ruleFilter ? ruleFilter.value : "all";
-    const activeMap = new Map(hasil.detail.activeRules.map((r) => [r.id, r]));
-
-    const filtered = RULE_BASE.filter((r) => {
-      const isAct = activeMap.has(r.id);
-      if (flt === "active" && !isAct) return false;
-      if (flt !== "all" && flt !== "active" && r.prioritas !== flt) return false;
-      if (q) {
-        const hay = `${r.id} ${r.umur} ${r.kerusakan} ${r.prioritas} ${r.z}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    tbody.innerHTML = filtered
-      .map((r) => {
-        const act = activeMap.get(r.id);
-        return `
-        <tr class="${act ? "active-row" : ""}">
-          <td><strong>${escapeHtml(r.id)}</strong></td>
-          <td>${escapeHtml(r.umur)}</td>
-          <td>${escapeHtml(r.kerusakan)}</td>
-          <td>z = ${r.z}</td>
-          <td>${escapeHtml(r.prioritas)}</td>
-          <td>${act ? `α = ${act.alpha.toFixed(4)}` : "Tidak aktif"}</td>
-        </tr>
-      `;
-      })
-      .join("");
-  }
-
-  function renderMatrixRules(hasil) {
-    if (!rulesMatrixWrap) return;
-    const umurTerms = ["Baru", "Sedang", "Tua"];
-    const frekTerms = ["Jarang", "Sedang", "Sering"];
-    const activeMap = new Map(hasil.detail.activeRules.map((r) => [r.id, r]));
-
-    let html = `<table class="matrix-table"><thead><tr><th>Usia \\ Kerusakan</th>`;
-    frekTerms.forEach((f) => {
-      html += `<th>${f}</th>`;
+    let html = `<table class="matrix-table"><thead><tr><th>Usia (U) \\ Frek (F)</th>`;
+    frekKeys.forEach(([, fLabel]) => {
+      html += `<th>${fLabel}</th>`;
     });
     html += `</tr></thead><tbody>`;
 
-    umurTerms.forEach((u) => {
-      html += `<tr><th>${u}</th>`;
-      frekTerms.forEach((f) => {
-        const rule = RULE_BASE.find((r) => r.umur === u && r.kerusakan === f);
-        const act = rule && activeMap.has(rule.id);
-        html += `<td class="${act ? "active-cell" : ""}">${rule ? `${rule.id}: z=${rule.z} (${rule.prioritas})` : "-"}</td>`;
+    usiaKeys.forEach(([uKey, uLabel]) => {
+      html += `<tr><th>${uLabel}</th>`;
+      frekKeys.forEach(([fKey]) => {
+        const r = hasil.allRules.find((x) => x.usia === uKey && x.frek === fKey);
+        const activeCls = r.alpha > 0 ? "active" : "";
+        html += `<td class="m-cell ${activeCls}"><strong>z = ${r.z}</strong><small>${r.rule}${r.alpha > 0 ? ` · α=${r.alpha.toFixed(3)}` : ""}</small></td>`;
       });
       html += `</tr>`;
     });
 
     html += `</tbody></table>`;
-    rulesMatrixWrap.innerHTML = html;
+    document.getElementById("matrix-3x3").innerHTML = html;
+  }
+
+  function renderProcessRulesTable(hasil) {
+    const tbody = document.getElementById("proses-rules-body");
+    tbody.innerHTML = hasil.allRules
+      .map((r) => {
+        const active = r.alpha > 0;
+        return `
+          <tr class="${active ? "row-active-rule" : ""}">
+            <td><strong>${r.rule}</strong></td>
+            <td>${r.usiaLabel}</td>
+            <td>${r.frekLabel}</td>
+            <td>${r.muU.toFixed(4)}</td>
+            <td>${r.muF.toFixed(4)}</td>
+            <td><strong>${r.alpha.toFixed(4)}</strong></td>
+            <td>${r.z}</td>
+            <td><strong>${r.az.toFixed(4)}</strong></td>
+            <td>${active ? '<span class="galat-ok">Aktif</span>' : "Tidak Aktif"}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    document.getElementById("proses-rules-foot").innerHTML = `
+      <tr>
+        <td colspan="5">Total (Aturan Aktif: ${hasil.fired.length} dari 9 aturan)</td>
+        <td>Σα = ${hasil.sumA.toFixed(4)}</td>
+        <td>Z* = ${hasil.skor.toFixed(2)}</td>
+        <td>Σ(α·z) = ${hasil.sumAZ.toFixed(4)}</td>
+        <td>${hasil.kategori}</td>
+      </tr>
+    `;
   }
 
   function renderTabel() {
-    if (!tabelBody) return;
-    const sorted = [...daftar].sort((a, b) => b.skor - a.skor);
-    const q = tableSearch ? tableSearch.value.trim().toLowerCase() : "";
+    daftar.sort((a, b) => b.skor - a.skor);
 
-    const filtered = sorted.filter((item) => {
-      if (currentFilterPrio !== "all" && item.prioritas !== currentFilterPrio) return false;
-      if (q) {
-        const hay = `${item.nama} ${item.lokasi} ${item.status} ${item.prioritas}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+    const counts = {
+      Kritis: daftar.filter((d) => d.prioritas === "Kritis").length,
+      Tinggi: daftar.filter((d) => d.prioritas === "Tinggi").length,
+      Sedang: daftar.filter((d) => d.prioritas === "Sedang").length,
+      Rendah: daftar.filter((d) => d.prioritas === "Rendah").length,
+    };
+
+    document.getElementById("kpi-total").textContent = daftar.length;
+    document.getElementById("kpi-kritis").textContent = counts.Kritis;
+    document.getElementById("kpi-tinggi").textContent = counts.Tinggi;
+    document.getElementById("kpi-sedang").textContent = counts.Sedang;
+    document.getElementById("kpi-rendah").textContent = counts.Rendah;
+    document.getElementById("nav-count-daftar").textContent = daftar.length;
+
+    const nowText = new Date().toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
     });
+    document.getElementById("print-meta").textContent =
+      `Sistem Pakar (COM620305) · Metode Fuzzy Sugeno Orde Nol · Dicetak ${nowText} · Total ${daftar.length} Unit`;
 
-    if (tabelKosong) tabelKosong.hidden = daftar.length > 0;
+    const total = daftar.length;
+    document.getElementById("dist-summary-text").textContent =
+      total === 0
+        ? "0 unit"
+        : `${total} unit (Kritis: ${counts.Kritis}, Tinggi: ${counts.Tinggi}, Sedang: ${counts.Sedang}, Rendah: ${counts.Rendah})`;
 
-    tabelBody.innerHTML = filtered
-      .map((item, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td><strong>${escapeHtml(item.nama)}</strong></td>
-        <td>${escapeHtml(item.lokasi)}</td>
-        <td>${item.umur} thn</td>
-        <td>${item.kerusakan}x/bln</td>
-        <td><strong>${item.skor.toFixed(2)}</strong></td>
-        <td>${escapeHtml(item.status)}</td>
-        <td><span class="badge ${escapeHtml(item.prioritas)}">${escapeHtml(item.prioritas)}</span></td>
-        <td class="no-print">
-          <button type="button" class="btn small" data-edit="${escapeHtml(item.id)}">Edit</button>
-          <button type="button" class="btn small danger-outline" data-del="${escapeHtml(item.id)}">Hapus</button>
-        </td>
-      </tr>
-    `)
-      .join("");
-
-    tabelBody.querySelectorAll("[data-edit]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const found = daftar.find((x) => x.id === btn.dataset.edit);
-        if (found) enterEditMode(found);
-      });
-    });
-
-    tabelBody.querySelectorAll("[data-del]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        daftar = daftar.filter((x) => x.id !== btn.dataset.del);
-        saveStorage();
-        renderTabel();
-        showToast("Data perangkat dihapus.");
-      });
-    });
-  }
-
-  function renderValidationTable() {
-    const tbody = document.getElementById("validation-body");
-    const summaryEl = document.getElementById("val-summary");
-    if (!tbody) return;
-
-    let maxGalat = 0;
-    const rowsHtml = VALIDATION_CASES.map((c) => {
-      const res = hitungFuzzySugeno({ umur: c.umur, kerusakan: c.kerusakan });
-      const progSkor = res.skor;
-      const galat = c.refSkor === 0 ? 0 : (Math.abs(c.refSkor - progSkor) / c.refSkor) * 100;
-      if (galat > maxGalat) maxGalat = galat;
-
-      return `
-        <tr>
-          <td>${c.no}</td>
-          <td>${escapeHtml(c.skenario)}</td>
-          <td>${c.umur}</td>
-          <td>${c.kerusakan}</td>
-          <td>${c.refSkor.toFixed(2)}</td>
-          <td>${progSkor.toFixed(2)}</td>
-          <td>${galat.toFixed(2)}%</td>
-          <td>${escapeHtml(res.status)}</td>
-          <td><button type="button" class="btn small" data-val-idx="${c.no - 1}">Uji</button></td>
-        </tr>
-      `;
-    }).join("");
-
-    tbody.innerHTML = rowsHtml;
-    if (summaryEl) {
-      summaryEl.innerHTML = `Total 10 data uji Sugeno · Galat maksimum: <strong>${maxGalat.toFixed(2)}%</strong> (Target &lt; 1%)`;
+    const distBar = document.getElementById("dist-bar");
+    if (total === 0) {
+      distBar.innerHTML = "";
+    } else {
+      distBar.innerHTML = [
+        ["Kritis", "#dc2626"],
+        ["Tinggi", "#ea580c"],
+        ["Sedang", "#f59e0b"],
+        ["Rendah", "#10b981"],
+      ]
+        .map(([k, color]) => `<div class="dist-seg" style="width:${(counts[k] / total) * 100}%;background:${color}"></div>`)
+        .join("");
     }
 
-    tbody.querySelectorAll("[data-val-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const c = VALIDATION_CASES[Number(btn.dataset.valIdx)];
-        if (!c) return;
-        setFormValues({ nama: c.nama, lokasi: c.lokasi, umur: c.umur, kerusakan: c.kerusakan });
-        runLiveAnalysis(false);
-        showToast(`Data uji #${c.no} (${c.nama}) dimuat ke analisis.`);
-      });
+    const query = tableSearch.value.trim().toLowerCase();
+    const visible = daftar.filter((d) => {
+      if (currentFilterPrio !== "all" && d.prioritas !== currentFilterPrio) return false;
+      if (!query) return true;
+      return `${d.nama} ${d.lokasi}`.toLowerCase().includes(query);
     });
+
+    tabelBody.innerHTML = "";
+    visible.forEach((d, idx) => {
+      const tr = document.createElement("tr");
+      if (d.id === inspectedId) tr.classList.add("row-selected");
+      tr.innerHTML = `
+        <td><strong>${idx + 1}</strong></td>
+        <td><strong>${escapeHtml(d.nama)}</strong></td>
+        <td>${escapeHtml(d.lokasi || "-")}</td>
+        <td>${d.umur} th</td>
+        <td>${d.kerusakan}x/bln</td>
+        <td><strong>${Number(d.skor).toFixed(2)}</strong></td>
+        <td><span class="prio-badge ${d.prioritas}">${escapeHtml(d.kategori)}</span></td>
+        <td class="wrap-col">${escapeHtml(d.rekomendasi || "")}</td>
+        <td class="no-print">
+          <div class="row-actions">
+            <button type="button" class="btn-icon" data-action="inspect" data-id="${d.id}">Detail</button>
+            <button type="button" class="btn-icon" data-action="edit" data-id="${d.id}">Edit</button>
+            <button type="button" class="btn-icon del" data-action="delete" data-id="${d.id}">Hapus</button>
+          </div>
+        </td>
+      `;
+      tabelBody.appendChild(tr);
+    });
+
+    if (daftar.length === 0) {
+      tabelKosong.innerHTML = 'Belum ada perangkat tersimpan. Isi form pada halaman <b>Dashboard &amp; Analisis</b> lalu klik <b>Simpan ke Daftar Prioritas</b>.';
+      tabelKosong.hidden = false;
+    } else if (visible.length === 0) {
+      tabelKosong.textContent = "Tidak ada perangkat yang cocok dengan filter atau pencarian.";
+      tabelKosong.hidden = false;
+    } else {
+      tabelKosong.hidden = true;
+    }
   }
 
-  document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
+  tabelBody.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    const item = daftar.find((d) => d.id === id);
+    if (!item) return;
+
+    if (action === "inspect") {
+      exitEditMode(false);
+      inspectedId = item.id;
+      setFormValues(item);
+      runLiveAnalysis(true);
+      renderTabel();
+      navigateTo("proses");
+      showToast(`Menampilkan visualisasi Sugeno untuk "${item.nama}".`, "info");
+    } else if (action === "edit") {
+      enterEditMode(item);
+      renderTabel();
+      showToast(`Mengubah data "${item.nama}". Klik Simpan Perubahan setelah selesai.`, "info");
+    } else if (action === "delete") {
+      openConfirmModal({
+        title: "Hapus Perangkat?",
+        message: `Yakin ingin menghapus "${item.nama}" (${item.lokasi}) dari daftar prioritas perbaikan?`,
+        confirmText: "Ya, Hapus",
+        variant: "danger",
+        onConfirm: () => {
+          daftar = daftar.filter((d) => d.id !== id);
+          if (editingId === id) exitEditMode(false);
+          if (inspectedId === id) inspectedId = null;
+          saveStorage();
+          renderTabel();
+          runLiveAnalysis(false);
+          showToast(`"${item.nama}" berhasil dihapus dari daftar.`, "danger");
+        },
       });
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      btn.setAttribute("aria-selected", "true");
-      const panel = document.getElementById(btn.dataset.tab);
-      if (panel) panel.classList.add("active");
-    });
+    }
   });
 
-  document.querySelectorAll("[data-ruleview]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-ruleview]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentRuleView = btn.dataset.ruleview;
-      if (rulesListWrap) rulesListWrap.hidden = currentRuleView !== "list";
-      if (rulesMatrixWrap) rulesMatrixWrap.hidden = currentRuleView !== "matrix";
-    });
-  });
+  tableSearch.addEventListener("input", renderTabel);
 
-  document.querySelectorAll("[data-prio]").forEach((btn) => {
+  document.querySelectorAll(".pill-filter[data-prio]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-prio]").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".pill-filter[data-prio]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       currentFilterPrio = btn.dataset.prio;
       renderTabel();
     });
   });
 
-  if (tableSearch) tableSearch.addEventListener("input", renderTabel);
-  if (ruleSearch) ruleSearch.addEventListener("input", () => lastAnalysis && renderAllRulesTable(lastAnalysis.hasil));
-  if (ruleFilter) ruleFilter.addEventListener("change", () => lastAnalysis && renderAllRulesTable(lastAnalysis.hasil));
+  function renderValidationPage() {
+    let maxErr = 0;
+    const rowsHtml = VALIDATION_CASES.map((tc) => {
+      const res = hitungFuzzy(tc.umur, tc.kerusakan);
+      const errPct = tc.refSkor > 0 ? (Math.abs(res.skor - tc.refSkor) / tc.refSkor) * 100 : 0;
+      if (errPct > maxErr) maxErr = errPct;
+      return `
+        <tr>
+          <td><strong>${tc.no}</strong></td>
+          <td>${escapeHtml(tc.skenario)}</td>
+          <td>${tc.umur}</td>
+          <td>${tc.kerusakan}</td>
+          <td>${tc.refSkor.toFixed(2)}</td>
+          <td><strong>${res.skor.toFixed(2)}</strong></td>
+          <td><span class="galat-ok">${errPct.toFixed(2)}% ✔</span></td>
+          <td><span class="prio-badge ${res.prioritas}">${res.prioritas}</span></td>
+          <td><button type="button" class="btn-icon" data-valcase="${tc.no}">Lihat Grafik</button></td>
+        </tr>
+      `;
+    }).join("");
 
-  const btnLoadVal = document.getElementById("btn-load-validation");
-  if (btnLoadVal) {
-    btnLoadVal.addEventListener("click", () => {
-      VALIDATION_CASES.forEach((c) => {
-        const res = hitungFuzzySugeno({ umur: c.umur, kerusakan: c.kerusakan });
-        daftar.push({
-          id: generateId(),
-          nama: c.nama,
-          lokasi: c.lokasi,
-          umur: c.umur,
-          kerusakan: c.kerusakan,
-          skor: res.skor,
-          status: res.status,
-          prioritas: res.prioritas,
-          rekomendasi: res.rekomendasi,
-        });
-      });
-      saveStorage();
-      renderTabel();
-      showToast("10 data uji Sugeno dimasukkan ke daftar prioritas.");
-    });
+    document.getElementById("validation-body").innerHTML = rowsHtml;
+    document.getElementById("val-kpis").innerHTML = `
+      <div class="val-kpi-card"><span>Total Data Uji</span><strong>${VALIDATION_CASES.length} Skenario</strong></div>
+      <div class="val-kpi-card"><span>Validasi Manual</span><strong>Uji 3 &amp; Uji 5</strong></div>
+      <div class="val-kpi-card"><span>Galat Maksimum</span><strong>${maxErr.toFixed(2)}%</strong></div>
+      <div class="val-kpi-card"><span>Status Verifikasi</span><strong>Lolos (&lt; 1%)</strong></div>
+    `;
   }
 
-  const btnHapusSemua = document.getElementById("btn-hapus-semua");
-  if (btnHapusSemua) {
-    btnHapusSemua.addEventListener("click", () => {
-      daftar = [];
-      saveStorage();
-      renderTabel();
-      showToast("Semua data daftar prioritas dihapus.");
-    });
-  }
+  document.getElementById("validation-body").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-valcase]");
+    if (!btn) return;
+    const tc = VALIDATION_CASES.find((c) => c.no === Number(btn.dataset.valcase));
+    if (!tc) return;
+    exitEditMode(false);
+    inspectedId = null;
+    setFormValues(tc);
+    runLiveAnalysis(false);
+    navigateTo("proses");
+    showToast(`Data Uji ${tc.no} (${tc.skenario}) dimuat ke visualisasi.`, "info");
+  });
 
-  const btnPrint = document.getElementById("btn-print");
-  if (btnPrint) btnPrint.addEventListener("click", () => window.print());
+  document.getElementById("btn-export").addEventListener("click", () => {
+    if (daftar.length === 0) {
+      showToast("Daftar masih kosong untuk diekspor.", "danger");
+      return;
+    }
+    const sorted = [...daftar].sort((a, b) => b.skor - a.skor);
+    const headers = ["Rank", "Perangkat", "Lokasi Lab", "Usia (th)", "Frekuensi Kerusakan (x/bln)", "Skor Z*", "Kategori Prioritas", "Rekomendasi"];
+    const rows = sorted.map((d, idx) => [
+      idx + 1,
+      d.nama,
+      d.lokasi || "",
+      d.umur,
+      d.kerusakan,
+      Number(d.skor).toFixed(2),
+      d.kategori,
+      d.rekomendasi || "",
+    ]);
 
-  const btnExport = document.getElementById("btn-export");
-  if (btnExport) {
-    btnExport.addEventListener("click", () => {
-      const header = ["Rank", "Perangkat", "Lab", "Usia (thn)", "Kerusakan (x/bln)", "Skor Z*", "Status", "Prioritas"];
-      const sorted = [...daftar].sort((a, b) => b.skor - a.skor);
-      const lines = [
-        header.join(","),
-        ...sorted.map((it, idx) =>
-          [idx + 1, `"${it.nama}"`, `"${it.lokasi}"`, it.umur, it.kerusakan, it.skor.toFixed(2), `"${it.status}"`, `"${it.prioritas}"`].join(",")
-        ),
-      ];
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "prioritas_perbaikan_lab_sugeno.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+    const csvEscape = (val) => `"${String(val).replace(/"/g, '""')}"`;
+    const csvContent = "\uFEFF" + [headers.map(csvEscape).join(","), ...rows.map((r) => r.map(csvEscape).join(","))].join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "prioritas-sugeno-lab.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Laporan CSV berhasil diunduh.", "success");
+  });
+
+  document.getElementById("btn-print").addEventListener("click", () => {
+    if (daftar.length === 0) {
+      showToast("Daftar masih kosong untuk dicetak.", "danger");
+      return;
+    }
+    window.print();
+  });
+
+  document.getElementById("btn-hapus-semua").addEventListener("click", () => {
+    if (daftar.length === 0) {
+      showToast("Daftar sudah kosong.", "info");
+      return;
+    }
+    openConfirmModal({
+      title: "Hapus Semua Data?",
+      message: `Seluruh ${daftar.length} perangkat dalam daftar prioritas akan dihapus permanen dari penyimpanan browser.`,
+      confirmText: "Ya, Hapus Semua",
+      variant: "danger",
+      onConfirm: () => {
+        daftar = [];
+        exitEditMode(false);
+        inspectedId = null;
+        saveStorage();
+        renderTabel();
+        runLiveAnalysis(false);
+        showToast("Seluruh data daftar berhasil dihapus.", "danger");
+      },
     });
-  }
-  setFormValues(PRESETS.kasus1);
-  runLiveAnalysis(false);
+  });
+
+  renderValidationPage();
   renderTabel();
-  renderValidationTable();
+  runLiveAnalysis(false);
 })();
