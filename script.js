@@ -30,6 +30,11 @@
   const modalCancel = document.getElementById("modal-cancel");
   const modalConfirm = document.getElementById("modal-confirm");
 
+  const printPreviewOverlay = document.getElementById("print-preview-overlay");
+  const printPreviewBody = document.getElementById("print-preview-body");
+  const btnPrintBack = document.getElementById("btn-print-back");
+  const btnPrintNow = document.getElementById("btn-print-now");
+
   let daftar = loadStorage();
   let editingId = null;
   let inspectedId = null;
@@ -129,8 +134,12 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modalOverlay.hidden) {
-      closeConfirmModal();
+    if (e.key === "Escape") {
+      if (!modalOverlay.hidden) {
+        closeConfirmModal();
+      } else if (!printPreviewOverlay.hidden) {
+        closePrintPreview(true);
+      }
     }
   });
 
@@ -219,8 +228,10 @@
 
   lokasiCustomInput.addEventListener("input", onInputModified);
 
-  function navigateTo(pageName) {
+  function navigateTo(pageName, historyMode) {
     if (!document.getElementById("page-" + pageName)) return;
+    const mode = historyMode || "push";
+    printPreviewOverlay.hidden = true;
     currentPage = pageName;
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -231,6 +242,12 @@
       pg.hidden = !active;
       pg.classList.toggle("active", active);
     });
+
+    if (mode === "push" && window.location.hash !== "#" + pageName) {
+      window.history.pushState({ page: pageName }, "", "#" + pageName);
+    } else if (mode === "replace") {
+      window.history.replaceState({ page: pageName }, "", "#" + pageName);
+    }
 
     if (pageName === "proses" && lastAnalysis) {
       renderProcessPage(lastAnalysis.data, lastAnalysis.hasil);
@@ -1008,13 +1025,63 @@
     showToast("Laporan CSV berhasil diunduh.", "success");
   });
 
-  document.getElementById("btn-print").addEventListener("click", () => {
+  function openPrintPreview(historyMode) {
     if (daftar.length === 0) {
       showToast("Daftar masih kosong untuk dicetak.", "danger");
       return;
     }
+    navigateTo("daftar", "none");
+    const headerClone = document.querySelector("#page-daftar .print-header").cloneNode(true);
+    const cardClone = document.querySelector("#page-daftar .print-card").cloneNode(true);
+    cardClone.querySelectorAll(".table-filter-bar, .no-print, .placeholder").forEach((el) => el.remove());
+
+    printPreviewBody.innerHTML = "";
+    printPreviewBody.appendChild(headerClone);
+    printPreviewBody.appendChild(cardClone);
+    printPreviewOverlay.hidden = false;
+
+    const mode = historyMode || "push";
+    if (mode === "push" && window.location.hash !== "#cetak") {
+      window.history.pushState({ page: "cetak" }, "", "#cetak");
+    }
+  }
+
+  function closePrintPreview(useBack) {
+    printPreviewOverlay.hidden = true;
+    if (useBack && window.location.hash === "#cetak") {
+      if (window.history.state && window.history.state.page === "cetak") {
+        window.history.back();
+      } else {
+        navigateTo("daftar", "replace");
+      }
+    }
+  }
+
+  btnPrintBack.addEventListener("click", () => closePrintPreview(true));
+  btnPrintNow.addEventListener("click", () => {
     window.print();
   });
+
+  document.getElementById("btn-print").addEventListener("click", () => {
+    openPrintPreview("push");
+  });
+
+  function syncFromHash() {
+    const raw = window.location.hash.replace("#", "");
+    if (raw === "cetak") {
+      if (daftar.length > 0) {
+        openPrintPreview("none");
+      } else {
+        navigateTo("daftar", "replace");
+      }
+      return;
+    }
+    const target = document.getElementById("page-" + raw) ? raw : "analisis";
+    navigateTo(target, "none");
+  }
+
+  window.addEventListener("popstate", syncFromHash);
+  window.addEventListener("hashchange", syncFromHash);
 
   document.getElementById("btn-hapus-semua").addEventListener("click", () => {
     if (daftar.length === 0) {
@@ -1041,4 +1108,14 @@
   renderValidationPage();
   renderTabel();
   runLiveAnalysis(false);
+
+  const initialHash = window.location.hash.replace("#", "");
+  if (initialHash === "cetak" && daftar.length > 0) {
+    navigateTo("daftar", "none");
+    openPrintPreview("none");
+  } else if (document.getElementById("page-" + initialHash)) {
+    navigateTo(initialHash, "replace");
+  } else {
+    navigateTo("analisis", "replace");
+  }
 })();

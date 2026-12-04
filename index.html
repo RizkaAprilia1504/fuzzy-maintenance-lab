@@ -495,6 +495,19 @@
     </div>
   </div>
 
+  <div id="print-preview-overlay" class="print-preview-overlay" role="dialog" aria-modal="true" aria-labelledby="print-preview-title" hidden>
+    <div class="print-preview-toolbar">
+      <div class="print-preview-left">
+        <button type="button" class="btn" id="btn-print-back">← Kembali ke Daftar Prioritas</button>
+        <strong id="print-preview-title">Pratinjau Cetak Laporan</strong>
+      </div>
+      <button type="button" class="btn primary" id="btn-print-now">Cetak / Simpan PDF</button>
+    </div>
+    <div class="print-sheet-wrap">
+      <div class="print-sheet" id="print-preview-body"></div>
+    </div>
+  </div>
+
   <script src="fuzzy.js"></script>
   <script src="script.js"></script>
 </body>

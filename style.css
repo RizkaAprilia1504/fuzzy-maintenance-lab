@@ -771,6 +771,65 @@ td.wrap-col { white-space: normal; min-width: 220px; font-size: 0.8rem; color: #
 
 .print-header { display: none; }
 
+.print-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+}
+.print-preview-overlay[hidden] { display: none; }
+.print-preview-toolbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.print-preview-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.print-sheet-wrap {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem 1rem 2rem;
+}
+.print-sheet {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1.6rem 1.8rem;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+}
+.print-sheet .print-header {
+  display: block;
+  border-bottom: 2px solid #312e81;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.print-sheet .print-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  color: #1e1b4b;
+}
+.print-sheet .print-header p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+.print-sheet .table-wrap { overflow: visible; }
+.print-sheet th, .print-sheet td { white-space: normal; font-size: 0.82rem; padding: 0.5rem 0.55rem; }
+.print-sheet td.wrap-col { min-width: 0; width: 34%; }
+
 @media (max-width: 960px) {
   .grid-two, .val-kpis { grid-template-columns: 1fr; }
   .hero-kpis { grid-template-columns: repeat(5, 1fr); width: 100%; }
@@ -801,7 +860,7 @@ td.wrap-col { white-space: normal; min-width: 220px; font-size: 0.8rem; color: #
     margin: 0 !important;
     padding: 0 !important;
   }
-  .topbar, .page:not(#page-daftar), .page-head, .table-filter-bar, .no-print, .footer, .toast, .modal-overlay {
+  .topbar, .page:not(#page-daftar), .page-head, .table-filter-bar, .no-print, .footer, .toast, .modal-overlay, .print-preview-overlay {
     display: none !important;
   }
   #page-daftar[hidden], #page-daftar {
@@ -833,7 +892,37 @@ td.wrap-col { white-space: normal; min-width: 220px; font-size: 0.8rem; color: #
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  table { font-size: 8.8pt; }
-  th, td { padding: 5px 6px; }
+  .table-wrap {
+    overflow: visible !important;
+    width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+  }
+  table {
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 8pt !important;
+  }
+  th, td {
+    white-space: normal !important;
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding: 4px 5px !important;
+    vertical-align: top;
+  }
+  th:first-child, td:first-child,
+  th:nth-child(2), td:nth-child(2) {
+    white-space: nowrap !important;
+  }
+  td.wrap-col {
+    min-width: 0 !important;
+    width: 34% !important;
+    font-size: 7.8pt !important;
+  }
+  .prio-badge {
+    font-size: 7.2pt !important;
+    padding: 2px 6px !important;
+    white-space: nowrap !important;
+  }
   tr { break-inside: avoid; }
 }
