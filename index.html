@@ -110,11 +110,11 @@
                     <small>Lama pemakaian sejak awal operasional lab</small>
                   </div>
                   <div class="num-box">
-                    <input type="number" id="umur-num" min="0" max="10" step="0.5" value="6" aria-label="Usia perangkat dalam tahun">
+                    <input type="number" id="umur-num" min="0" max="10" step="0.5" value="" placeholder="-" aria-label="Usia perangkat dalam tahun">
                     <span>tahun</span>
                   </div>
                 </div>
-                <input type="range" id="umur" min="0" max="10" step="0.5" value="6">
+                <input type="range" id="umur" min="0" max="10" step="0.5" value="0">
                 <div class="scale-ticks">
                   <span>0 th</span><span>2 th</span><span>5 th</span><span>8 th</span><span>10 th</span>
                 </div>
@@ -128,11 +128,11 @@
                     <small>Rata-rata gangguan perangkat per bulan</small>
                   </div>
                   <div class="num-box">
-                    <input type="number" id="kerusakan-num" min="0" max="10" step="0.5" value="7" aria-label="Frekuensi kerusakan per bulan">
+                    <input type="number" id="kerusakan-num" min="0" max="10" step="0.5" value="" placeholder="-" aria-label="Frekuensi kerusakan per bulan">
                     <span>kali/bln</span>
                   </div>
                 </div>
-                <input type="range" id="kerusakan" min="0" max="10" step="0.5" value="7">
+                <input type="range" id="kerusakan" min="0" max="10" step="0.5" value="0">
                 <div class="scale-ticks">
                   <span>0x</span><span>2x</span><span>5x</span><span>8x</span><span>10x</span>
                 </div>
@@ -154,43 +154,51 @@
           <div class="card-head">
             <div>
               <h2>Hasil Analisis Sugeno</h2>
-              <p class="sub-text" id="hasil-device-sub">Simulasi Input · Lokasi belum dipilih</p>
+              <p class="sub-text" id="hasil-device-sub">Belum ada input</p>
             </div>
-            <span class="mode-badge live" id="hasil-sync-badge">Preview Langsung</span>
+            <span class="mode-badge" id="hasil-sync-badge">Menunggu Input</span>
           </div>
 
-          <div class="gauge-panel">
-            <svg viewBox="0 0 240 135" class="gauge-svg" aria-label="Skor Prioritas Perbaikan">
-              <path d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/>
-              <path id="gauge-arc" d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#ea580c" stroke-width="18" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
-              <text x="120" y="84" text-anchor="middle" class="gauge-label-top">Skor Prioritas (Z*)</text>
-              <text x="120" y="114" text-anchor="middle" class="gauge-score" id="hasil-skor">77.00</text>
-            </svg>
-            <div class="gauge-meta">
-              <span class="prio-badge Tinggi" id="hasil-kategori">Prioritas Tinggi</span>
-              <div class="status-text" id="hasil-status">Segera Diperbaiki</div>
+          <div id="hasil-kosong" class="hasil-empty">
+            <div class="empty-badge">Z*</div>
+            <h3>Belum Ada Perhitungan</h3>
+            <p>Atur nilai <strong>Usia Perangkat (U)</strong> dan <strong>Frekuensi Kerusakan (F)</strong> melalui slider/kotak angka, atau klik salah satu tombol <strong>Uji Cepat</strong>.</p>
+          </div>
+
+          <div id="hasil-konten" hidden>
+            <div class="gauge-panel">
+              <svg viewBox="0 0 240 135" class="gauge-svg" aria-label="Skor Prioritas Perbaikan">
+                <path d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/>
+                <path id="gauge-arc" d="M 24 115 A 96 96 0 0 1 216 115" fill="none" stroke="#ea580c" stroke-width="18" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
+                <text x="120" y="84" text-anchor="middle" class="gauge-label-top">Skor Prioritas (Z*)</text>
+                <text x="120" y="114" text-anchor="middle" class="gauge-score" id="hasil-skor">-</text>
+              </svg>
+              <div class="gauge-meta">
+                <span class="prio-badge Rendah" id="hasil-kategori">-</span>
+                <div class="status-text" id="hasil-status">-</div>
+              </div>
             </div>
-          </div>
 
-          <div class="tier-bar">
-            <div class="tier-seg t-rendah" id="tier-rendah"><span>&lt;30 Rendah</span></div>
-            <div class="tier-seg t-sedang" id="tier-sedang"><span>30–59 Sedang</span></div>
-            <div class="tier-seg t-tinggi" id="tier-tinggi"><span>60–79 Tinggi</span></div>
-            <div class="tier-seg t-kritis" id="tier-kritis"><span>80–100 Kritis</span></div>
-          </div>
-
-          <div class="rekom-box Tinggi" id="rekom-box">
-            <strong>Rekomendasi Tindakan Teknisi:</strong>
-            <p id="hasil-rekomendasi">-</p>
-          </div>
-
-          <div class="mini-sugeno-box">
-            <div class="mini-sugeno-head">
-              <strong>Ringkasan Weighted Average</strong>
-              <button type="button" class="link-btn" id="btn-goto-proses">Lihat Grafik &amp; Proses Lengkap ></button>
+            <div class="tier-bar">
+              <div class="tier-seg t-rendah" id="tier-rendah"><span>&lt;30 Rendah</span></div>
+              <div class="tier-seg t-sedang" id="tier-sedang"><span>30–59 Sedang</span></div>
+              <div class="tier-seg t-tinggi" id="tier-tinggi"><span>60–79 Tinggi</span></div>
+              <div class="tier-seg t-kritis" id="tier-kritis"><span>80–100 Kritis</span></div>
             </div>
-            <div class="formula-pill" id="mini-formula"></div>
-            <div class="mini-fired-list" id="mini-fired-list"></div>
+
+            <div class="rekom-box" id="rekom-box">
+              <strong>Rekomendasi Tindakan Teknisi:</strong>
+              <p id="hasil-rekomendasi">-</p>
+            </div>
+
+            <div class="mini-sugeno-box">
+              <div class="mini-sugeno-head">
+                <strong>Ringkasan Weighted Average</strong>
+                <button type="button" class="link-btn" id="btn-goto-proses">Lihat Grafik &amp; Proses Lengkap ></button>
+              </div>
+              <div class="formula-pill" id="mini-formula"></div>
+              <div class="mini-fired-list" id="mini-fired-list"></div>
+            </div>
           </div>
         </section>
       </div>

@@ -389,6 +389,36 @@ body {
   padding: 0.85rem 1rem 1rem;
   margin-bottom: 0.9rem;
 }
+.hasil-empty {
+  background: var(--surface);
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin: 0 auto 0.8rem;
+}
+.hasil-empty h3 {
+  margin: 0 0 0.4rem;
+  color: var(--text);
+  font-size: 1.04rem;
+}
+.hasil-empty p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
 .gauge-svg { width: 230px; height: auto; }
 .gauge-label-top { font-size: 10.5px; fill: #64748b; font-weight: 600; }
 .gauge-score { font-size: 28px; fill: #0f172a; font-weight: 800; }

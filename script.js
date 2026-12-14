@@ -41,8 +41,12 @@
   let currentFilterPrio = "all";
   let currentPage = "analisis";
   let lastAnalysis = null;
+  let hasUserInput = false;
   let toastTimer = null;
   let pendingModalAction = null;
+
+  const hasilKosongEl = document.getElementById("hasil-kosong");
+  const hasilKontenEl = document.getElementById("hasil-konten");
 
   const LAB_OPTIONS = [
     "Lab Komputer 1",
@@ -274,6 +278,7 @@
   }
 
   function setFormValues(data) {
+    hasUserInput = true;
     namaInput.value = data.nama || "";
     setSelectedLokasi(data.lokasi || "");
     sliderKeys.forEach((key) => {
@@ -284,6 +289,17 @@
     });
   }
 
+  function activateNumericInputs() {
+    hasUserInput = true;
+    sliderKeys.forEach((key) => {
+      const rangeEl = document.getElementById(key);
+      const numEl = document.getElementById(key + "-num");
+      if (numEl.value === "") {
+        numEl.value = rangeEl.value;
+      }
+    });
+  }
+
   sliderKeys.forEach((key) => {
     const rangeEl = document.getElementById(key);
     const numEl = document.getElementById(key + "-num");
@@ -291,24 +307,33 @@
 
     rangeEl.addEventListener("input", () => {
       numEl.value = rangeEl.value;
+      activateNumericInputs();
       onInputModified();
     });
 
     numEl.addEventListener("input", () => {
-      if (numEl.value === "") return;
+      if (numEl.value === "") {
+        const bothEmpty = sliderKeys.every((k) => document.getElementById(k + "-num").value === "");
+        if (bothEmpty) hasUserInput = false;
+        onInputModified();
+        return;
+      }
       let val = Number(numEl.value);
       if (Number.isNaN(val)) val = cfg.min;
       val = Math.max(cfg.min, Math.min(cfg.max, val));
       rangeEl.value = val;
+      activateNumericInputs();
       onInputModified();
     });
 
     numEl.addEventListener("blur", () => {
+      if (numEl.value === "") return;
       let val = Number(numEl.value);
-      if (Number.isNaN(val) || numEl.value === "") val = cfg.min;
+      if (Number.isNaN(val)) val = cfg.min;
       val = Math.max(cfg.min, Math.min(cfg.max, val));
       numEl.value = val;
       rangeEl.value = val;
+      activateNumericInputs();
       onInputModified();
     });
   });
@@ -338,11 +363,13 @@
 
   form.addEventListener("reset", () => {
     setTimeout(() => {
+      hasUserInput = false;
       exitEditMode(false);
       inspectedId = null;
       setSelectedLokasi("");
       sliderKeys.forEach((key) => {
-        document.getElementById(key + "-num").value = document.getElementById(key).value;
+        document.getElementById(key).value = 0;
+        document.getElementById(key + "-num").value = "";
       });
       errorEl.hidden = true;
       runLiveAnalysis(false);
@@ -392,6 +419,12 @@
       errorEl.hidden = false;
       if (lokasiSelect.value === "__custom__") lokasiCustomInput.focus();
       else lokasiSelect.focus();
+      return;
+    }
+    if (!hasUserInput) {
+      errorEl.textContent = "Silakan atur nilai Usia Perangkat dan Frekuensi Kerusakan terlebih dahulu.";
+      errorEl.hidden = false;
+      document.getElementById("umur-num").focus();
       return;
     }
     errorEl.hidden = true;
@@ -456,6 +489,20 @@
   }
 
   function renderAnalisisPanel(data, hasil, isSaved) {
+    if (!hasUserInput) {
+      hasilKosongEl.hidden = false;
+      hasilKontenEl.hidden = true;
+      const namaLabel = data.nama || "Belum ada input";
+      const lokasiLabel = data.lokasi ? ` · ${data.lokasi}` : "";
+      document.getElementById("hasil-device-sub").textContent = `${namaLabel}${lokasiLabel}`;
+      hasilSyncBadge.textContent = "Menunggu Input";
+      hasilSyncBadge.className = "mode-badge";
+      return;
+    }
+
+    hasilKosongEl.hidden = true;
+    hasilKontenEl.hidden = false;
+
     const namaLabel = data.nama || "Simulasi Input";
     const lokasiLabel = data.lokasi || "Lokasi belum dipilih";
     document.getElementById("hasil-device-sub").textContent = `${namaLabel} · ${lokasiLabel}`;
@@ -502,6 +549,9 @@
   function renderTagsMarkup(cfg, membershipObj) {
     return Object.entries(cfg.terms)
       .map(([key, termObj]) => {
+        if (!hasUserInput) {
+          return `<span class="fuzz-tag"><i class="term-dot" style="background:${termObj.color}"></i>${termObj.label}: -</span>`;
+        }
         const mu = membershipObj[key];
         return `<span class="fuzz-tag ${mu > 0 ? "active" : ""}"><i class="term-dot" style="background:${termObj.color}"></i>${termObj.label}: ${mu.toFixed(4)}</span>`;
       })
@@ -514,6 +564,29 @@
   }
 
   function renderProcessPage(data, hasil) {
+    if (!hasUserInput) {
+      document.getElementById("proses-device-title").textContent = "Belum ada input (atur Usia & Frekuensi di Dashboard)";
+      drawInputPlot(document.getElementById("canvas-u"), INPUT_CONFIG.umur, null);
+      drawInputPlot(document.getElementById("canvas-f"), INPUT_CONFIG.kerusakan, null);
+      document.getElementById("proses-tags-u").innerHTML = renderTagsMarkup(INPUT_CONFIG.umur, hasil.fu);
+      document.getElementById("proses-tags-f").innerHTML = renderTagsMarkup(INPUT_CONFIG.kerusakan, hasil.ff);
+      const emptyHasil = {
+        ...hasil,
+        fired: [],
+        allRules: hasil.allRules.map((r) => ({ ...r, muU: 0, muF: 0, alpha: 0, az: 0 })),
+        sumAZ: 0,
+        sumA: 0,
+        skor: 0,
+        kategori: "-",
+      };
+      drawSugenoOutputPlot(document.getElementById("canvas-sugeno"), emptyHasil, false);
+      document.getElementById("proses-formula-full").innerHTML =
+        "<span><strong>Weighted Average:</strong> Z* = Σ(α<sub>i</sub> · z<sub>i</sub>) / Σα<sub>i</sub></span><span>Menunggu input Usia (U) dan Frekuensi Kerusakan (F)</span>";
+      renderMatrix3x3(emptyHasil);
+      renderProcessRulesTable(emptyHasil);
+      return;
+    }
+
     const namaLabel = data.nama || "Simulasi Input";
     const lokasiLabel = data.lokasi ? ` · ${data.lokasi}` : "";
     document.getElementById("proses-device-title").textContent = `${namaLabel}${lokasiLabel} (U = ${data.umur} th, F = ${data.kerusakan} kali/bln)`;
@@ -523,7 +596,7 @@
     document.getElementById("proses-tags-u").innerHTML = renderTagsMarkup(INPUT_CONFIG.umur, hasil.fu);
     document.getElementById("proses-tags-f").innerHTML = renderTagsMarkup(INPUT_CONFIG.kerusakan, hasil.ff);
 
-    drawSugenoOutputPlot(document.getElementById("canvas-sugeno"), hasil);
+    drawSugenoOutputPlot(document.getElementById("canvas-sugeno"), hasil, true);
     document.getElementById("proses-formula-full").innerHTML = `
       <span><strong>Weighted Average:</strong> Z* = Σ(α<sub>i</sub> · z<sub>i</sub>) / Σα<sub>i</sub></span>
       <span>${hasil.sumAZ.toFixed(4)} / ${hasil.sumA.toFixed(4)} = <strong>${hasil.skor.toFixed(2)}</strong> (${hasil.kategori})</span>
@@ -608,32 +681,34 @@
       ctx.fillText(termObj.label, xOf(labelX), pad.top - 5);
     });
 
-    const cx = xOf(currentVal);
-    ctx.beginPath();
-    ctx.moveTo(cx, pad.top);
-    ctx.lineTo(cx, pad.top + ph);
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (currentVal !== null && currentVal !== undefined) {
+      const cx = xOf(currentVal);
+      ctx.beginPath();
+      ctx.moveTo(cx, pad.top);
+      ctx.lineTo(cx, pad.top + ph);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-    Object.values(cfg.terms).forEach((termObj) => {
-      const mu = termObj.fn(currentVal);
-      if (mu > 0) {
-        const cy = yOf(mu);
-        ctx.beginPath();
-        ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
-        ctx.fillStyle = termObj.color;
-        ctx.fill();
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-    });
+      Object.values(cfg.terms).forEach((termObj) => {
+        const mu = termObj.fn(currentVal);
+        if (mu > 0) {
+          const cy = yOf(mu);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = termObj.color;
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      });
+    }
   }
 
-  function drawSugenoOutputPlot(canvas, hasil) {
+  function drawSugenoOutputPlot(canvas, hasil, showScore) {
     const dpr = window.devicePixelRatio || 1;
     const w = 540;
     const h = 250;
@@ -705,6 +780,8 @@
         ctx.fillText(`${r.rule} (${r.z})`, x, yOf(r.alpha) - 5);
       }
     });
+
+    if (!showScore) return;
 
     const zx = xOf(hasil.skor);
     ctx.beginPath();
@@ -805,7 +882,7 @@
       <tr>
         <td colspan="5">Total (Aturan Aktif: ${hasil.fired.length} dari 9 aturan)</td>
         <td>Σα = ${hasil.sumA.toFixed(4)}</td>
-        <td>Z* = ${hasil.skor.toFixed(2)}</td>
+        <td>Z* = ${hasUserInput ? hasil.skor.toFixed(2) : "-"}</td>
         <td>Σ(α·z) = ${hasil.sumAZ.toFixed(4)}</td>
         <td>${hasil.kategori}</td>
       </tr>
